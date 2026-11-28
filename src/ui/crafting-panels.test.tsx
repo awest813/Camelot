@@ -28,7 +28,7 @@ describe("AlchemyUI (Preact)", () => {
     expect(button("Craft Potion").disabled).toBe(true);
 
     rows("Ingredients")[0].click();
-    expect(status()).toMatch(/need at least 2/);
+    expect(status()).toMatch(/one more to brew, or taste it/);
     for (const i of [1, 2, 3, 4]) rows("Ingredients")[i].click();
     expect(rows("Ingredients").filter((r) => r.getAttribute("aria-pressed") === "true"), "four at most").toHaveLength(4);
     button("Craft Potion").click();
@@ -39,6 +39,28 @@ describe("AlchemyUI (Preact)", () => {
     expect(panel.isVisible).toBe(false);
     expect(closed).toHaveBeenCalledOnce();
     expect(document.querySelector("[role=dialog]")).toBeNull();
+  });
+});
+
+describe("AlchemyUI — tasting", () => {
+  it("one ingredient picked can be tasted: its first effect is learnt, one is eaten", async () => {
+    const player = { health: 50, maxHealth: 100, magicka: 50, maxMagicka: 100, stamina: 50, maxStamina: 100, maxCarryWeight: 300, bonusDamage: 0, notifyDamageTaken: () => {} };
+    const system = new AlchemySystem(player as never, ui);
+    const def = DEFAULT_INGREDIENTS[0];
+    system.addIngredient(def.id, 2);
+    const panel = new AlchemyUI(system);
+    panel.onTaste = (id) => { system.eatIngredient(id); };
+    panel.toggle(true);
+    expect(button("Taste").disabled, "nothing picked").toBe(true);
+    rows("Ingredients")[0].click();
+    expect(button("Taste").disabled).toBe(false);
+    expect(system.hasDiscoveredEffect(def.id, 0)).toBe(false);
+    button("Taste").click();
+    expect(system.hasDiscoveredEffect(def.id, 0)).toBe(true);
+    expect(system.getSatchelContents()[0].quantity).toBe(1);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(rows("Ingredients")[0].textContent, "its first effect now shown").not.toMatch(/^[^?]*\?\?\?, \?\?\?, \?\?\?, \?\?\?$/);
+    panel.toggle(false);
   });
 });
 

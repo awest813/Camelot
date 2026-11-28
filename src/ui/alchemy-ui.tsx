@@ -18,6 +18,7 @@ interface AlchemyPanelProps {
   onToggle(id: string): void;
   onCraft(): void;
   onClear(): void;
+  onTaste(): void;
   onDrink(potionId: string): void;
   onClose(): void;
 }
@@ -27,9 +28,9 @@ export function AlchemyPanel(p: AlchemyPanelProps) {
   const potions = p.system.craftedPotions;
   const names = p.selected.map((id) => p.system.getIngredientDef(id)?.name ?? id).join(" + ");
   const status = p.selected.length === 0
-    ? { text: "Select 2–4 ingredients to craft", tone: "" }
+    ? { text: "Select 2–4 ingredients to brew; taste one to learn its first effect (brewing reveals them all)", tone: "" }
     : p.selected.length < 2
-      ? { text: `Selected: ${names}  (need at least 2)`, tone: "craft-panel__status--warn" }
+      ? { text: `Selected: ${names}  (one more to brew, or taste it)`, tone: "craft-panel__status--warn" }
       : { text: `Selected: ${names}`, tone: "craft-panel__status--ok" };
   return (
     <ModalDialog id="alchemy-title" title="Alchemy — Mortar & Pestle" className="craft-panel alchemy-panel" panelClassName="craft-panel__panel" onClose={p.onClose}>
@@ -75,6 +76,8 @@ export function AlchemyPanel(p: AlchemyPanelProps) {
       <div class="craft-panel__footer">
         <p class={`craft-panel__status ${status.tone}`.trim()} aria-live="polite">{status.text}</p>
         <button type="button" class="craft-panel__btn craft-panel__btn--primary" disabled={p.selected.length < 2} onClick={p.onCraft}>Craft Potion</button>
+        <button type="button" class="craft-panel__btn" disabled={p.selected.length !== 1} onClick={p.onTaste}
+          title="Eat one: learn its first effect (and feel it, at half strength)">Taste</button>
         <button type="button" class="craft-panel__btn" onClick={p.onClear}>Clear</button>
       </div>
     </ModalDialog>
@@ -87,6 +90,8 @@ export class AlchemyUI {
   public onCraft: ((ingredientIds: string[]) => void) | null = null;
   /** Fired when the player drinks a crafted potion. */
   public onDrink: ((potionId: string) => void) | null = null;
+  /** Fired when the player tastes a raw ingredient (to learn its first effect). */
+  public onTaste: ((ingredientId: string) => void) | null = null;
   /** Fired when the player closes the panel (✕, Escape or the backdrop). */
   public onClosed: (() => void) | null = null;
   public isVisible = false;
@@ -147,6 +152,14 @@ export class AlchemyUI {
           this._render();
         }}
         onClear={() => { this._selected = []; this._render(); }}
+        onTaste={() => {
+          const [id] = this._selected;
+          if (this._selected.length !== 1 || !id) return;
+          this.onTaste?.(id);
+          // Keep it picked while any is left, to taste again or brew with.
+          if (!this._system.getSatchelContents().some((e) => e.def.id === id)) this._selected = [];
+          this._render();
+        }}
         onDrink={(id) => { this.onDrink?.(id); this._render(); }}
         onClose={() => { this.toggle(false); this.onClosed?.(); }}
       />,
