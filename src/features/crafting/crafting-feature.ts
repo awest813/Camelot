@@ -103,7 +103,7 @@ export class CraftingFeature implements Feature {
   private _rng: Rng | null = null;
   private _forgeAfterTalk = false;
 
-  /** Potency follows the Alchemy skill (trainer lessons count), never dropping below the brewer's own practice. */
+  /** Potency follows the Alchemy skill (trainer lessons count); an older save's higher practice is kept until the skill passes it. */
   private _syncAlchemySkill(): void {
     const level = this._s?.tryGet(SkillsKey)?.level("alchemy") ?? 0;
     this.alchemy.alchemySkill = Math.max(this.alchemy.alchemySkill, level);
@@ -162,7 +162,8 @@ export class CraftingFeature implements Feature {
     ctx.on("equipment:changed", refreshGear);
     ctx.on("save:loaded", refreshGear);
 
-    this.alchemy.onPotionCrafted = () => s.get(SkillsKey).gainXP("alchemy", 15);
+    this.alchemy.ownPractice = false; // potency follows the Alchemy skill, which brewing trains
+    this.alchemy.onPotionCrafted = () => { s.get(SkillsKey).gainXP("alchemy", 15); this._syncAlchemySkill(); };
     // Hooked up when each window first loads (and now, if one already has).
     this._wire = {
       alchemy: (p) => {

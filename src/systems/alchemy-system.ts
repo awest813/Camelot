@@ -285,6 +285,12 @@ export class AlchemySystem {
 
   /** Player alchemy skill (0–100). Improves magnitude and duration. */
   public alchemySkill: number = 15;
+  /**
+   * Whether brewing raises `alchemySkill` itself. The game turns this off and
+   * keeps `alchemySkill` to the character's Alchemy skill, so the panel and
+   * the character sheet never disagree.
+   */
+  public ownPractice = true;
 
   /** Fired when a potion is successfully crafted. */
   public onPotionCrafted: ((potion: AlchemyPotion) => void) | null = null;
@@ -501,7 +507,7 @@ export class AlchemySystem {
     this._craftedPotions.push(potion);
 
     // Raise alchemy skill slightly on each successful craft
-    this.alchemySkill = Math.min(100, this.alchemySkill + 1 + Math.floor(sharedEffects.length * 0.5));
+    if (this.ownPractice) this.alchemySkill = Math.min(100, this.alchemySkill + 1 + Math.floor(sharedEffects.length * 0.5));
 
     this._ui.showNotification(`Crafted: ${potionName}`, 2500);
     this.onPotionCrafted?.(potion);

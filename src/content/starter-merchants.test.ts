@@ -41,3 +41,14 @@ describe("starter merchants", () => {
     }
   });
 });
+
+import { DEFAULT_INGREDIENTS } from "../systems/alchemy-system";
+import { STARTER_LOOT_TABLES } from "../systems/loot-table-system";
+
+describe("alchemy ingredients can be had", () => {
+  it("every ingredient is sold by a merchant or found as loot", () => {
+    const sold = new Set(STARTER_MERCHANTS.flatMap((m) => m.stock().map((i) => i.id)));
+    const looted = new Set(STARTER_LOOT_TABLES.flatMap((t) => t.entries.map((e) => e.itemId)));
+    expect(DEFAULT_INGREDIENTS.map((i) => i.id).filter((id) => !sold.has(id) && !looted.has(id))).toEqual([]);
+  });
+});
