@@ -183,6 +183,7 @@ import {
   applyDamageWithResistance,
   resolveSneakAttackMultiplier,
   WEAPON_PROFILES,
+  meleeSkillOf,
   type WeaponArchetype,
   type WeaponProfile,
 } from "./combat-shared";
@@ -195,6 +196,7 @@ export {
   applyDamageWithResistance,
   resolveSneakAttackMultiplier,
   WEAPON_PROFILES,
+  meleeSkillOf,
   type WeaponArchetype,
   type WeaponProfile,
 };
@@ -526,7 +528,7 @@ export class CombatSystem {
    */
   public get finisherReady(): boolean {
     if (this._comboStack < MAX_COMBO_STACK) return false;
-    const skillId = WEAPON_PROFILES[this._weaponArchetype].skillId;
+    const skillId = meleeSkillOf(WEAPON_PROFILES[this._weaponArchetype]);
     return this._skillRank(skillId) >= FINISHER_REQUIRED_WEAPON_RANK;
   }
 
@@ -821,7 +823,7 @@ export class CombatSystem {
     // Finisher: when the combo is already saturated and the weapon skill
     // unlock is met, this swing becomes the climax — extra damage and a
     // guaranteed stagger — and then resets the chain.
-      const weaponSkillId = weaponProfile.skillId;
+      const weaponSkillId = meleeSkillOf(weaponProfile);
       const isFinisher = this._comboStack >= MAX_COMBO_STACK
         && this._skillRank(weaponSkillId) >= FINISHER_REQUIRED_WEAPON_RANK;
     const finisherMult = isFinisher ? FINISHER_DAMAGE_MULTIPLIER : 1.0;
@@ -864,7 +866,7 @@ export class CombatSystem {
 
       // Critical hit: combine base player critChance with weapon's bonus.
       const baseCritChance = this.player.critChance ?? 0;
-      const effectiveCritChance = baseCritChance + weaponProfile.critChanceBonus + (this.player.perkSkillCrit?.[weaponProfile.skillId] ?? 0);
+      const effectiveCritChance = baseCritChance + weaponProfile.critChanceBonus + (this.player.perkSkillCrit?.[meleeSkillOf(weaponProfile)] ?? 0);
       const isCrit = effectiveCritChance > 0 && this.random() < effectiveCritChance;
       const critMultiplier = isCrit ? CRIT_DAMAGE_MULTIPLIER : 1.0;
 
@@ -881,7 +883,7 @@ export class CombatSystem {
       const rawMeleeDmg = Math.max(
         1,
         Math.round(
-          (MELEE_DAMAGE + this.player.bonusDamage + (this.player.perkSkillDamage?.[weaponProfile.skillId] ?? 0) - (this.player.gearDamagePenalty ?? 0) + this._strengthBonus())
+          (MELEE_DAMAGE + this.player.bonusDamage + (this.player.perkSkillDamage?.[meleeSkillOf(weaponProfile)] ?? 0) - (this.player.gearDamagePenalty ?? 0) + this._strengthBonus())
           * meleeProfile.damageMultiplier
           * weaponProfile.damageMultiplier
           * fatigueFactor
@@ -919,7 +921,7 @@ export class CombatSystem {
       }
 
       // Award skill XP for a successful hit.
-      this._skillSystem?.gainXP(weaponProfile.skillId, SKILL_XP_MELEE_HIT);
+      this._skillSystem?.gainXP(meleeSkillOf(weaponProfile), SKILL_XP_MELEE_HIT);
 
       const hitPoint = hitNpcs.length === 1 ? singleHitPoint : null;
       const numberPos = hitPoint
@@ -1054,7 +1056,7 @@ export class CombatSystem {
       const npc = this.npcs.find(n => n.mesh === hit.pickedMesh);
       if (npc && !npc.isDead) {
         const baseCritChance = this.player.critChance ?? 0;
-        const effectiveCritChance = baseCritChance + weaponProfile.critChanceBonus + (this.player.perkSkillCrit?.[weaponProfile.skillId] ?? 0);
+        const effectiveCritChance = baseCritChance + weaponProfile.critChanceBonus + (this.player.perkSkillCrit?.[meleeSkillOf(weaponProfile)] ?? 0);
         const isCrit = effectiveCritChance > 0 && this.random() < effectiveCritChance;
         const critMultiplier = isCrit ? CRIT_DAMAGE_MULTIPLIER : 1.0;
         const sneakMult = resolveSneakAttackMultiplier(
@@ -1066,7 +1068,7 @@ export class CombatSystem {
         const rawDmg = Math.max(
           1,
           Math.round(
-            (MELEE_DAMAGE + this.player.bonusDamage + (this.player.perkSkillDamage?.[weaponProfile.skillId] ?? 0) - (this.player.gearDamagePenalty ?? 0) + this._strengthBonus())
+            (MELEE_DAMAGE + this.player.bonusDamage + (this.player.perkSkillDamage?.[meleeSkillOf(weaponProfile)] ?? 0) - (this.player.gearDamagePenalty ?? 0) + this._strengthBonus())
             * meleeProfile.damageMultiplier
             * weaponProfile.damageMultiplier
             * POWER_ATTACK_DAMAGE_MULTIPLIER
@@ -1081,7 +1083,7 @@ export class CombatSystem {
         // Bypasses armor/resistance — the heavy swing is committed regardless.
         // Weapon skill 75 unlocks the execute; below that it's a normal power hit.
         const maxHp = Math.max(1, npc.maxHealth);
-        const isExecute = this._skillRank(weaponProfile.skillId) >= EXECUTE_REQUIRED_WEAPON_RANK
+        const isExecute = this._skillRank(meleeSkillOf(weaponProfile)) >= EXECUTE_REQUIRED_WEAPON_RANK
           && npc.health > 0 && npc.health / maxHp <= EXECUTE_HEALTH_THRESHOLD;
         const finalDmg = isExecute
           ? npc.health
@@ -1131,7 +1133,7 @@ export class CombatSystem {
         }
 
         // Award bonus skill XP for a power attack hit.
-        this._skillSystem?.gainXP(weaponProfile.skillId, SKILL_XP_POWER_HIT);
+        this._skillSystem?.gainXP(meleeSkillOf(weaponProfile), SKILL_XP_POWER_HIT);
 
         const numberPos = hit.pickedPoint
           ? hit.pickedPoint.addToRef(CombatSystem._OFFSET_Y1, this._hitPos)
@@ -1729,7 +1731,7 @@ export class CombatSystem {
    * system is wired (backward-compatible).
    */
   private _weaponSkillMultiplier(): number {
-    const skillId = WEAPON_PROFILES[this._weaponArchetype].skillId;
+    const skillId = meleeSkillOf(WEAPON_PROFILES[this._weaponArchetype]);
     return this._skillSystem?.multiplier(skillId) ?? 1;
   }
 
@@ -1794,7 +1796,7 @@ export class CombatSystem {
    */
   private _hitChance(): number {
     if (!this._skillSystem || !this._attributeSystem) return 1.0;
-    const weaponSkillId = WEAPON_PROFILES[this._weaponArchetype].skillId;
+    const weaponSkillId = meleeSkillOf(WEAPON_PROFILES[this._weaponArchetype]);
     const weaponLevel = this._skillSystem.getSkill(weaponSkillId)?.level ?? 0;
     if (weaponLevel >= 50) return 1.0;
 

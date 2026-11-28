@@ -85,6 +85,15 @@ export interface WeaponProfile {
   sweepArcHalfAngle: number;
 }
 
+/**
+ * The skill a melee blow with this weapon trains and draws perks from. A bow
+ * or a staff swung at someone is a club: Maces, not Archery or Evocation (a
+ * staff's blast and a bow's arrows train those).
+ */
+export function meleeSkillOf(profile: WeaponProfile): ProgressionSkillId {
+  return profile.skillId === "marksman" || profile.skillId === "destruction" ? "blunt" : profile.skillId;
+}
+
 export const WEAPON_PROFILES: Record<WeaponArchetype, WeaponProfile> = {
   sword: {
     damageMultiplier: 1.0,
