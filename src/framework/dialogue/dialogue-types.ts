@@ -10,7 +10,28 @@ export type DialogueChoiceCondition =
    * The result is re-rolled every time the choice is displayed, so the same
    * choice can become available or unavailable between visits to the same node.
    */
-  | { type: "random_chance"; chance: number };
+  | { type: "random_chance"; chance: number }
+  /** Whether the speaker has talked with the player before (they remember you). */
+  | { type: "met_before"; equals: boolean }
+  /** The hour, as a word: morning (5–11), day (11–18), evening (18–22) or night. */
+  | { type: "time_of_day"; is: TimeOfDay }
+  /** The weather now ("clear", "overcast", "foggy", "rain", "storm"). */
+  | { type: "weather"; is: string }
+  /** Whether the player has a bounty anywhere. */
+  | { type: "has_bounty"; equals: boolean };
+
+export type TimeOfDay = "morning" | "day" | "evening" | "night";
+
+/** What a line may know of the world and the people in it (the host fills it in). */
+export interface DialogueWorld {
+  timeOfDay: TimeOfDay;
+  weather: string;
+  hasBounty: boolean;
+  /** The player's name, for {player}. */
+  playerName: string;
+  /** The speaker's name, for {npc}. */
+  speakerName: string;
+}
 
 export type DialogueChoiceEffect =
   | { type: "set_flag"; flag: string; value: boolean }
@@ -30,10 +51,23 @@ export interface DialogueChoice {
   effects?: DialogueChoiceEffect[];
 }
 
+/**
+ * A line said instead of the node's own text when its conditions hold (the
+ * first that holds wins): a greeting for a returning face, a word about the
+ * rain.  Text (here and in any node or choice) may hold Ink-style
+ * alternatives, "{Morning|Good day}", one picked each time, and the
+ * placeholders {player}, {npc} and {timeOfDay}.
+ */
+export interface DialogueTextVariant {
+  conditions?: DialogueChoiceCondition[];
+  text: string;
+}
+
 export interface DialogueNode {
   id: string;
   speaker: string;
   text: string;
+  variants?: DialogueTextVariant[];
   terminal?: boolean;
   choices: DialogueChoice[];
 }
@@ -47,6 +81,10 @@ export interface DialogueDefinition {
 export interface DialogueContext {
   /** Source of `random_chance` rolls (the host's seeded RNG); unseeded when absent. */
   random?: () => number;
+  /** Whether this speaker has talked with the player before (`met_before`). */
+  metBefore?: boolean;
+  /** The world a line may speak of (time, weather, the law, names). */
+  world?: () => DialogueWorld;
   getFlag(flag: string): boolean;
   setFlag(flag: string, value: boolean): void;
   getFactionReputation(factionId: string): number;

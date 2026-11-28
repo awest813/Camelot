@@ -497,3 +497,60 @@ describe("DialogueEngine", () => {
     expect(view.choices[0]).toMatchObject({ isAvailable: false, blockedBy: "needs 10 gold coins" });
   });
 });
+
+describe("DialogueEngine — lines that fit the moment", () => {
+  const greeting: import("./dialogue-types").DialogueDefinition = {
+    id: "inn",
+    startNodeId: "greet",
+    nodes: [{
+      id: "greet", speaker: "Innkeeper", text: "Welcome, traveler.",
+      variants: [
+        { conditions: [{ type: "has_bounty", equals: true }], text: "Keep your voice down, {player}." },
+        { conditions: [{ type: "met_before", equals: true }, { type: "time_of_day", is: "night" }], text: "Still up, {player}?" },
+        { conditions: [{ type: "weather", is: "rain" }], text: "Shake off the rain." },
+        { conditions: [{ type: "met_before", equals: true }], text: "{Welcome back|Good to see you}, {player}. Good {timeOfDay}." },
+      ],
+      choices: [
+        { id: "stay", text: "A room, please.", endsDialogue: true },
+        { id: "lie_low", text: "Hide me.", endsDialogue: true, conditions: [{ type: "has_bounty", equals: true }] },
+      ],
+    }],
+  };
+  const talk = (world: Partial<import("./dialogue-types").DialogueWorld>, metBefore: boolean, roll = 0) => {
+    const ctx = { ...makeContext(), metBefore, random: () => roll, world: () => ({ timeOfDay: "day", weather: "clear", hasBounty: false, playerName: "Gawain", speakerName: "Innkeeper", ...world }) };
+    return new DialogueEngine([greeting]).createSession("inn", ctx as never).getCurrentNode()!;
+  };
+
+  it("the first line whose conditions hold is said; else the node's own", () => {
+    expect(talk({}, false).text).toBe("Welcome, traveler.");
+    expect(talk({ hasBounty: true }, true).text).toBe("Keep your voice down, Gawain.");
+    expect(talk({ timeOfDay: "night" }, true).text).toBe("Still up, Gawain?");
+    expect(talk({ weather: "rain" }, false).text).toBe("Shake off the rain.");
+  });
+
+  it("{a|b} picks one (from the host's rolls); {player} and {timeOfDay} fill in", () => {
+    expect(talk({}, true, 0).text).toBe("Welcome back, Gawain. Good afternoon.");
+    expect(talk({ timeOfDay: "morning" }, true, 0.99).text).toBe("Good to see you, Gawain. Good morning.");
+  });
+
+  it("a choice gated on the moment isn't offered when it doesn't hold", () => {
+    expect(talk({}, false).choices.map((c) => c.id)).toEqual(["stay"]);
+    expect(talk({ hasBounty: true }, false).choices.map((c) => c.id)).toEqual(["stay", "lie_low"]);
+  });
+});
+
+describe("speakerContext — they remember you", () => {
+  it("the first talk is a first meeting; after it, met before", async () => {
+    const { speakerContext, timeOfDayOf } = await import("./dialogue-world");
+    const flags = new Map<string, boolean>();
+    const store = { getFlag: (f: string) => flags.get(f) ?? false, setFlag: (f: string, v: boolean) => { flags.set(f, v); } };
+    const now = () => ({ hour: 21, weather: "clear", hasBounty: false, playerName: "Gawain" });
+    expect(speakerContext(store, "Innkeeper_3", now).metBefore).toBe(false);
+    const second = speakerContext(store, "Innkeeper_3", now);
+    expect(second.metBefore).toBe(true);
+    expect(second.world!().timeOfDay).toBe("evening");
+    expect(second.world!().speakerName).toBe("Innkeeper");
+    expect(speakerContext(store, "Smith_4", now).metBefore, "someone else hasn't met you").toBe(false);
+    expect([timeOfDayOf(6), timeOfDayOf(12), timeOfDayOf(19), timeOfDayOf(2)]).toEqual(["morning", "day", "evening", "night"]);
+  });
+});

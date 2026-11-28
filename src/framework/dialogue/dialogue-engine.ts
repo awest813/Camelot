@@ -29,10 +29,19 @@ export function describeUnmet(condition: DialogueChoiceCondition): string {
       return "not yet";
     case "random_chance":
       return "not this time";
+    case "has_bounty":
+      return condition.equals ? "only with a price on your head" : "not with a price on your head";
     default:
       return "not now";
   }
 }
+
+/**
+ * Conditions on the story or the moment (a flag, an earlier meeting, the
+ * hour, the weather, the law): a choice that fails one isn't offered, rather
+ * than shown locked with nothing the player could do about it.
+ */
+const STORY_CONDITIONS: ReadonlySet<DialogueChoiceCondition["type"]> = new Set(["flag", "met_before", "time_of_day", "weather", "has_bounty"]);
 
 export class DialogueEngine {
   private _definitions: Map<string, DialogueDefinition> = new Map();
@@ -219,24 +228,47 @@ export class DialogueSession {
     // with no reason the player can act on.  Locks the player can lift (gold,
     // skill, standing) still show, with what they need.
     const offered = node.choices.filter((choice) =>
-      !(choice.conditions ?? []).some((c) => c.type === "flag" && !this._evaluateCondition(c)));
+      !(choice.conditions ?? []).some((c) => STORY_CONDITIONS.has(c.type) && !this._evaluateCondition(c)));
     const choices: DialogueChoiceView[] = offered.map((choice) => {
       const blockedBy = this._getBlockedByReason(choice);
       return {
         id: choice.id,
-        text: choice.text,
+        text: this._say(choice.text),
         isAvailable: blockedBy === null,
         blockedBy: blockedBy ?? undefined,
       };
     });
 
+    const variant = node.variants?.find((v) => (v.conditions ?? []).every((c) => this._evaluateCondition(c)));
     return {
       id: node.id,
       speaker: node.speaker,
-      text: node.text,
+      text: this._say(variant?.text ?? node.text),
       terminal: Boolean(node.terminal),
       choices,
     };
+  }
+
+  /**
+   * A line as said: "{a|b|c}" picks one (the host's seeded rolls), and
+   * {player}, {npc} and {timeOfDay} are filled in.
+   */
+  private _say(text: string): string {
+    if (!text.includes("{")) return text;
+    const world = this._context.world?.();
+    const roll = this._context.random ?? unseededRandom;
+    return text.replace(/\{([^{}]*)\}/g, (whole, inner: string) => {
+      if (inner.includes("|")) {
+        const options = inner.split("|");
+        return options[Math.min(options.length - 1, Math.floor(roll() * options.length))];
+      }
+      switch (inner) {
+        case "player": return world?.playerName || "traveler";
+        case "npc": return world?.speakerName || "";
+        case "timeOfDay": return world?.timeOfDay === "day" ? "afternoon" : world?.timeOfDay ?? "day";
+        default: return whole;
+      }
+    });
   }
 
   private _getBlockedByReason(choice: DialogueChoice): string | null {
@@ -260,6 +292,14 @@ export class DialogueSession {
         return this._context.getInventoryCount(condition.itemId) >= condition.minQuantity;
       case "skill_min":
         return (this._context.getSkillLevel?.(condition.skillId) ?? 0) >= condition.min;
+      case "met_before":
+        return (this._context.metBefore ?? false) === condition.equals;
+      case "time_of_day":
+        return this._context.world?.().timeOfDay === condition.is;
+      case "weather":
+        return this._context.world?.().weather === condition.is;
+      case "has_bounty":
+        return (this._context.world?.().hasBounty ?? false) === condition.equals;
       case "random_chance": {
         let hit = this._rolls.get(condition);
         if (hit === undefined) {

@@ -11,6 +11,12 @@ export const frameworkBaseContent: RpgContentBundle = {
           speaker: "Guard",
           text: "Halt traveler. State your business.",
           // The first meeting sets the tone, once (standing moves once, not per talk).
+          // Said instead, the first that holds: the law, an old acquaintance, the hour, the weather.
+          variants: [
+            { conditions: [{ type: "has_bounty", equals: true }], text: "You. I know that face, {player}. Settle your bounty before you cause trouble." },
+            { conditions: [{ type: "met_before", equals: true }, { type: "time_of_day", is: "night" }], text: "Out late, {player}. Keep to the lit roads." },
+            { conditions: [{ type: "met_before", equals: true }], text: "{Back again|You again}, {player}. All's quiet, for now." },
+          ],
           choices: [
             {
               id: "friendly_greeting",
@@ -91,6 +97,11 @@ export const frameworkBaseContent: RpgContentBundle = {
           id: "greet",
           speaker: "Merchant",
           text: "Welcome, traveler! Care to browse my wares? I've fresh stock from the capital.",
+          // Said instead, the first that holds: the law, an old acquaintance, the hour, the weather.
+          variants: [
+            { conditions: [{ type: "met_before", equals: true }], text: "Ah, {player}! {Back for more|Couldn't keep away}? The stock's turned over since you came by." },
+            { conditions: [{ type: "weather", is: "rain" }], text: "Come under the awning, out of the wet! Care to browse while it passes?" },
+          ],
           choices: [
             {
               id: "buy",
@@ -133,6 +144,11 @@ export const frameworkBaseContent: RpgContentBundle = {
           id: "greet",
           speaker: "Ostler",
           text: "Mind the straw. Every beast in this stable is sound in wind and limb, and every one is for sale.",
+          // Said instead, the first that holds: the law, an old acquaintance, the hour, the weather.
+          variants: [
+            { conditions: [{ type: "met_before", equals: true }], text: "Back to see the horses, {player}? They're fed and rested." },
+            { conditions: [{ type: "time_of_day", is: "night" }], text: "Late for horse-trading, but I'm up with the colicky mare anyway. What d'you need?" },
+          ],
           choices: [
             {
               id: "horses",
@@ -157,6 +173,14 @@ export const frameworkBaseContent: RpgContentBundle = {
           id: "greet",
           speaker: "Innkeeper",
           text: "Welcome to the Broken Lantern. We've hot stew and dry beds. What'll it be?",
+          // Said instead, the first that holds: the law, an old acquaintance, the hour, the weather.
+          variants: [
+            { conditions: [{ type: "has_bounty", equals: true }], text: "Keep your voice down in here, {player}. There's a price on your head, and the guards drink here too." },
+            { conditions: [{ type: "met_before", equals: true }, { type: "time_of_day", is: "night" }], text: "Still up, {player}? There's a bed waiting if you want it." },
+            { conditions: [{ type: "weather", is: "storm" }], text: "Shut the door, quick, you're letting the storm in! Hot stew's on. What'll it be?" },
+            { conditions: [{ type: "weather", is: "rain" }], text: "Shake off the rain and come in. Hot stew's on. What'll it be?" },
+            { conditions: [{ type: "met_before", equals: true }], text: "{Good to see you again|Welcome back}, {player}. What'll it be?" },
+          ],
           choices: [
             {
               id: "rest",
@@ -229,6 +253,11 @@ export const frameworkBaseContent: RpgContentBundle = {
           id: "greet",
           speaker: "Barkeeper",
           text: "What can I get you? Ale, mead, or something to eat? The stew's fresh.",
+          // Said instead, the first that holds: the law, an old acquaintance, the hour, the weather.
+          variants: [
+            { conditions: [{ type: "met_before", equals: true }], text: "{The usual|Back again}, {player}? Ale, mead, or the stew?" },
+            { conditions: [{ type: "time_of_day", is: "morning" }], text: "Bit early for ale, but I won't tell. Stew's fresh. What'll you have?" },
+          ],
           choices: [
             {
               id: "rest",
@@ -371,6 +400,10 @@ export const frameworkBaseContent: RpgContentBundle = {
           id: "greet",
           speaker: "Shopkeeper",
           text: "Welcome! I carry a bit of everything — tools, supplies, the odd trinket. Take a look around.",
+          // Said instead, the first that holds: the law, an old acquaintance, the hour, the weather.
+          variants: [
+            { conditions: [{ type: "met_before", equals: true }], text: "{Back again|Welcome back}, {player}! Need anything else?" },
+          ],
           choices: [
             {
               id: "trade",
@@ -421,6 +454,11 @@ export const frameworkBaseContent: RpgContentBundle = {
           id: "greet",
           speaker: "Weapons Dealer",
           text: "Looking for steel? I've got blades, bows, and hafts to suit every fighting style. Quality guaranteed.",
+          // Said instead, the first that holds: the law, an old acquaintance, the hour, the weather.
+          variants: [
+            { conditions: [{ type: "has_bounty", equals: true }], text: "I don't ask what my steel's for. But with a bounty like yours, {player}, I'd buy something sharp." },
+            { conditions: [{ type: "met_before", equals: true }], text: "Back for steel, {player}? Let's find you an edge." },
+          ],
           choices: [
             {
               id: "trade",
@@ -470,6 +508,10 @@ export const frameworkBaseContent: RpgContentBundle = {
           id: "greet",
           speaker: "Armorer",
           text: "Good protection is worth every coin. Plate, leather, chain — I stock them all. What are you after?",
+          // Said instead, the first that holds: the law, an old acquaintance, the hour, the weather.
+          variants: [
+            { conditions: [{ type: "met_before", equals: true }], text: "{Back again|Good to see you}, {player}. Still in one piece, I see. Let's keep it that way." },
+          ],
           choices: [
             {
               id: "trade",
@@ -538,6 +580,11 @@ export const frameworkBaseContent: RpgContentBundle = {
           id: "greet",
           speaker: "Alchemist",
           text: "Ah, a curious visitor. I deal in potions, reagents, and the odd curiosity. Mind the fumes — some of these mixtures are… temperamental.",
+          // Said instead, the first that holds: the law, an old acquaintance, the hour, the weather.
+          variants: [
+            { conditions: [{ type: "met_before", equals: true }], text: "Ah, {player}. Mind the fumes. What do you need this time?" },
+            { conditions: [{ type: "time_of_day", is: "night" }], text: "Night's the best time for the subtler tinctures. You're in luck. What do you need?" },
+          ],
           choices: [
             {
               id: "trade",
@@ -612,6 +659,10 @@ export const frameworkBaseContent: RpgContentBundle = {
           id: "greet",
           speaker: "Blade Instructor",
           text: "Footwork wins fights — not just strength. I can sharpen your blade work for the right price.",
+          // Said instead, the first that holds: the law, an old acquaintance, the hour, the weather.
+          variants: [
+            { conditions: [{ type: "met_before", equals: true }], text: "Your footwork's still sloppy, {player}. Another lesson?" },
+          ],
           choices: [
             {
               id: "train",
@@ -685,6 +736,11 @@ export const frameworkBaseContent: RpgContentBundle = {
           id: "greet",
           speaker: "Village Smith",
           text: "Mind the sparks. Iron forgives a clumsy hand, steel does not. Want to learn, buy, or borrow my anvil?",
+          // Said instead, the first that holds: the law, an old acquaintance, the hour, the weather.
+          variants: [
+            { conditions: [{ type: "met_before", equals: true }], text: "Back at the anvil, {player}? Good. Iron rewards the stubborn." },
+            { conditions: [{ type: "time_of_day", is: "morning" }], text: "Early. Good: the iron's kindest before the heat of the day. Learn, buy, or borrow my anvil?" },
+          ],
           choices: [
             {
               id: "train",

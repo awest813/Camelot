@@ -173,8 +173,8 @@ export class FrameworkRuntimeAdapter {
    * Create a standard `DialogueSession` (no listener interception).
    * Passthrough to `FrameworkRuntime.createDialogueSession()`.
    */
-  public createDialogueSession(dialogueId: string): DialogueSession {
-    return this._runtime.createDialogueSession(dialogueId);
+  public createDialogueSession(dialogueId: string, extra?: Parameters<FrameworkRuntime["createDialogueSession"]>[1]): DialogueSession {
+    return this._runtime.createDialogueSession(dialogueId, extra);
   }
 
   /**

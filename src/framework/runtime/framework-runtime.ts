@@ -124,8 +124,10 @@ export class FrameworkRuntime {
     this._flags.set(flag, value);
   }
 
-  public createDialogueSession(dialogueId: string): DialogueSession {
+  /** A conversation; `extra` is what the host knows of this speaker and the moment (see speakerContext). */
+  public createDialogueSession(dialogueId: string, extra: Pick<DialogueContext, "metBefore" | "world"> = {}): DialogueSession {
     const context: DialogueContext = {
+      ...extra,
       getFlag: (flag) => this._flags.get(flag) ?? false,
       setFlag: (flag, value) => {
         this._flags.set(flag, value);

@@ -4,7 +4,7 @@
  * Part of the composition root (moved out of game.ts).
  */
 import type { Game } from "../game";
-import { resolveDialogueIdForNpcMeshName } from "../systems/dialogue-npc-resolve";
+import { resolveDialogueIdForNpcMeshName } from "../systems/dialogue-npc-resolve"; import { speakerContext } from "../framework/dialogue/dialogue-world";
 
 export function loadFrameworkMods(g: Game): void {
   g.frameworkRuntime
@@ -33,7 +33,7 @@ export function createFrameworkDialogueSession(g: Game, npcName: string) {
       return null;
   }
   try {
-      return g.frameworkRuntime.createDialogueSession(dialogueId);
+      return g.frameworkRuntime.createDialogueSession(dialogueId, speakerContext(g.frameworkRuntime, npcName, () => ({ hour: g.timeSystem.hour, weather: g.weatherSystem.state, hasBounty: g.crimeSystem.getTotalBounty() > 0, playerName: g.player.name })));
   } catch (err) {
       if (import.meta.env.DEV) {
           console.warn(`[Game] createDialogueSession('${dialogueId}') failed for '${npcName}'.`, err);

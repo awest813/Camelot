@@ -11,7 +11,7 @@ import type {
 
 // ── Condition / Effect type lists ─────────────────────────────────────────────
 
-const CONDITION_TYPES = ["flag", "faction_min", "quest_status", "has_item", "skill_min"] as const;
+const CONDITION_TYPES = ["flag", "faction_min", "quest_status", "has_item", "skill_min", "met_before", "time_of_day", "weather", "has_bounty"] as const;
 const EFFECT_TYPES    = ["set_flag", "faction_delta", "emit_event", "activate_quest", "fail_quest", "consume_item", "give_item"] as const;
 
 /**
@@ -521,6 +521,10 @@ export class DialogueCreatorUI {
       case "quest_status": return `quest "${c.questId}" == ${c.status}`;
       case "has_item":     return `has item "${c.itemId}" × ${c.minQuantity}`;
       case "skill_min":    return `skill "${c.skillId}" ≥ ${c.min}`;
+      case "met_before":   return c.equals ? "met before" : "first meeting";
+      case "time_of_day":  return `time of day is ${c.is}`;
+      case "weather":      return `weather is ${c.is}`;
+      case "has_bounty":   return c.equals ? "player has a bounty" : "player has no bounty";
       default:             return "unknown condition";
     }
   }
@@ -578,6 +582,11 @@ export class DialogueCreatorUI {
       case "quest_status": return { type, questId: a, status: (b as "inactive" | "active" | "completed" | "failed") || "active" };
       case "has_item":     return { type, itemId: a, minQuantity: parseInt(b, 10) || 1 };
       case "skill_min":    return { type, skillId: a, min: parseFloat(b) || 0 };
+      // a: "true"/"false" (met before, has a bounty) or the word (morning, rain…).
+      case "met_before":   return { type, equals: a !== "false" };
+      case "has_bounty":   return { type, equals: a !== "false" };
+      case "time_of_day":  return ["morning", "day", "evening", "night"].includes(a) ? { type, is: a as "morning" | "day" | "evening" | "night" } : null;
+      case "weather":      return { type, is: a };
     }
   }
 
