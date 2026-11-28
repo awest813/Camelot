@@ -26,7 +26,7 @@ import type { BarterSystem } from "../../systems/barter-system";
 import type { ShopSystem } from "../../systems/shop-system";
 import type { ContainerSystem } from "../../systems/container-system";
 import type { Item } from "../../systems/inventory-system";
-import { FeedbackKey, LawKey, ModalKey, PurseKey, SkillsKey, VillagesKey, ownSave } from "../services";
+import { FeedbackKey, LawKey, ModalKey, PurseKey, SkillsKey, VillagesKey, actingLevel, ownSave } from "../services";
 import { OncePerDay } from "../../systems/once-per-day";
 
 const DEFAULT_MERCHANT = "merchant_01";
@@ -214,7 +214,7 @@ export class TradeFeature implements Feature {
       feedback.notify("\"I've heard your patter once today. The prices stand.\"", 2600);
       return;
     }
-    const speech = skills?.level("speechcraft") ?? 20;
+    const speech = actingLevel(skills, "speechcraft") ?? 20;
     const before = law.persuasion.getDisposition(shop);
     const r = law.persuasion.attemptPersuasionAction(shop, speech, "admire", this._haggleRoll());
     const won = r.outcome === "success" || r.outcome === "critical_success";
@@ -245,7 +245,7 @@ export class TradeFeature implements Feature {
     h.barter.sessionBuyPriceFactor = Math.min(1.5, Math.max(0.7, h.reputationFactor(merchantId)));
     h.barter.playerGold = s.get(PurseKey).gold();
     // Haggling is a matter of Persuasion: better prices both ways as it rises.
-    h.barter.barterSkill = Math.max(5, s.tryGet(SkillsKey)?.level("speechcraft") ?? 20);
+    h.barter.barterSkill = Math.max(5, actingLevel(s.tryGet(SkillsKey), "speechcraft") ?? 20);
     s.get(ModalKey).suspendGameplay();
     this._opening = true;
     void this.barterPanel.get().then((ui) => {

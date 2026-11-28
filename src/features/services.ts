@@ -189,9 +189,17 @@ export interface AnimationService {
 
 /** The player's skills. */
 export interface SkillsService {
+  /** The skill's own level (what trainers and perks go by). */
   level(skill: ProgressionSkillId): number;
-  /** Award XP, scaled by the player's class. */
+  /** The level it acts at, with perks' bonuses (Persuasion perks); `level` when none. */
+  effective?(skill: ProgressionSkillId): number;
+  /** Award XP (the skill system scales it by the player's class). */
   gainXP(skill: ProgressionSkillId, base: number): void;
+}
+
+/** The level a skill acts at (with perks' bonuses), or undefined without skills. */
+export function actingLevel(skills: SkillsService | undefined, skill: ProgressionSkillId): number | undefined {
+  return skills ? skills.effective?.(skill) ?? skills.level(skill) : undefined;
 }
 
 /** The player's gold. */

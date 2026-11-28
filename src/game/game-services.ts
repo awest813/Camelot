@@ -441,7 +441,7 @@ export function installGameFeatures(game: Game): void {
       });
       k.services.provide(GameplayKey, { canAct: () => !isCombatInputBlocked(game) });
       k.services.provide(SkillsKey, {
-        level: (id) => (game.skillProgressionSystem?.getSkill(id)?.level ?? 0) + (id === "speechcraft" ? game.player?.perkPersuasionBonus ?? 0 : 0), // Persuasion perks
+        level: (id) => game.skillProgressionSystem?.getSkill(id)?.level ?? 0, effective: (id) => (game.skillProgressionSystem?.getSkill(id)?.level ?? 0) + (id === "speechcraft" ? game.player?.perkPersuasionBonus ?? 0 : 0),
         gainXP: (id, base) => game.skillProgressionSystem?.gainXP(id, base),
       });
       k.install(game._crafting);

@@ -18,7 +18,7 @@ import { createServiceKey } from "../../core/kernel";
 import { statusChip } from "../../ui/hud-chips";
 import { GuardEncounterUI, type GuardEncounterAction } from "../../ui/guard-encounter-ui";
 import { AIState, type NPC } from "../../entities/npc";
-import { FeedbackKey, LawKey, ModalKey, PlayerKey, PurseKey, SkillsKey, declareStateless } from "../services";
+import { FeedbackKey, LawKey, ModalKey, PlayerKey, PurseKey, SkillsKey, actingLevel, declareStateless } from "../services";
 import { titleFromId } from "../../core/readable-name";
 export { LawKey };
 
@@ -98,7 +98,7 @@ export class ArrestFeature implements Feature {
   }
 
   private _speech(): number {
-    return this._s?.get(SkillsKey).level("speechcraft") ?? 0;
+    return actingLevel(this._s?.get(SkillsKey), "speechcraft") ?? 0;
   }
 
   /** (Re)draw the panel for the current challenge, with an optional status line. */
