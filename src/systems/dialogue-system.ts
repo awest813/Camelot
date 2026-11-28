@@ -6,6 +6,8 @@ import { DialogueSession } from "../framework/dialogue/dialogue-engine";
 import { DialogueNodeView } from "../framework/dialogue/dialogue-types";
 import { DialogueBoxPanel } from "../ui/dialogue-box";
 import { DialogueCamera } from "./dialogue-camera";
+import { OcclusionFader } from "../rendering/occlusion-fader";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import type { GameEventBus } from "./event-bus";
 
 /** Speaker's face, relative to the NPC capsule centre (1 m above its feet). */
@@ -74,8 +76,16 @@ export class DialogueSystem {
     return this._choices;
   }
 
+  /** Keeps the speaker in view: what stands between (a post, someone else) fades while talking. */
+  private readonly _clearView: OcclusionFader | null;
+  private readonly _sightFace = new Vector3();
+  /** The speaker's face, above their body's origin (measured when the talk begins). */
+  private _faceY = NPC_FACE_OFFSET_Y;
+  private readonly _sightChest = new Vector3();
+
   constructor(scene: Scene, player: Player, npcs: NPC[], canvas: HTMLCanvasElement) {
     this.scene = scene;
+    this._clearView = typeof (scene as { multiPickWithRay?: unknown }).multiPickWithRay === "function" ? new OcclusionFader(scene) : null;
     this.player = player;
     this.npcs = npcs;
     this.canvas = canvas;
@@ -91,10 +101,13 @@ export class DialogueSystem {
 
     // Frame the speaker with the player's own camera (no cut, so the post
     // pipeline and fog stay as they are): turn to the face and zoom in.
+    // Aimed at the speaker's own head (models differ in height from the body
+    // capsule's guess: aimed over the head, the speaker sank behind the panel).
+    this._faceY = faceHeightOf(npc);
     this.camera.begin(this.player.camera, () => {
       if (npc.mesh.isDisposed?.()) return null;
       const p = npc.mesh.position;
-      return this._face.set(p.x, p.y + NPC_FACE_OFFSET_Y, p.z);
+      return this._face.set(p.x, p.y + this._faceY, p.z);
     });
 
     // Detach player controls and free the cursor so choices can be clicked.
@@ -307,7 +320,16 @@ export class DialogueSystem {
     const gone = mesh.isDisposed?.() || npc.isDead || fighting || mesh.isEnabled?.() === false;
     const p = this.player.camera.position;
     const far = Math.hypot(p.x - mesh.position.x, p.z - mesh.position.z) > MAX_TALK_DISTANCE;
-    if (gone || far) this.endDialogue();
+    if (gone || far) { this.endDialogue(); return; }
+    // Nothing between you and the speaker: walls, posts, props, other folk fade.
+    if (this._clearView) {
+      const at = npc.mesh.position;
+      this._sightFace.set(at.x, at.y + this._faceY, at.z);
+      this._sightChest.set(at.x, at.y + this._faceY - 0.4, at.z);
+      const body = npc.mesh as unknown as AbstractMesh;
+      this._clearView.update(dt, this.player.camera.position, [this._sightFace, this._sightChest], (m) =>
+        m === body || m.isDescendantOf(body) || m.name.startsWith("chunk_") || m.alwaysSelectAsActiveMesh);
+    }
   }
 
   public endDialogue(): void {
@@ -323,6 +345,7 @@ export class DialogueSystem {
     this._selected = -1;
     this._renderToken++;
     this._box.hide();
+    this._clearView?.restoreAll();
 
     // Ease the zoom back out (the player is left facing the speaker).
     this.camera.end();
@@ -344,3 +367,23 @@ export class DialogueSystem {
     this.events?.emit("dialogue:closed", {});
   }
 }
+
+/**
+ * Where the face is, above the body's origin: just under the top of the
+ * speaker's drawn model (the character models are of their own heights), or
+ * the capsule's guess when there is no model.
+ */
+function faceHeightOf(npc: NPC): number {
+  const body = npc.mesh as unknown as AbstractMesh;
+  if (typeof body.getChildMeshes !== "function") return NPC_FACE_OFFSET_Y;
+  let top = Number.NEGATIVE_INFINITY;
+  for (const m of body.getChildMeshes(false)) {
+    if (!m.isEnabled() || !m.isVisible || m.getTotalVertices() === 0) continue;
+    top = Math.max(top, m.getBoundingInfo().boundingBox.maximumWorld.y);
+  }
+  if (!Number.isFinite(top)) return NPC_FACE_OFFSET_Y;
+  return top - FACE_BELOW_TOP - body.position.y;
+}
+
+/** The eyes sit this far (m) under the top of the head. */
+const FACE_BELOW_TOP = 0.1;

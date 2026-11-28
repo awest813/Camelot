@@ -30,7 +30,7 @@ export const DIALOGUE_FRAME_HEIGHT = 1.35;
  * Aim this far (as a fraction of the framed height) below the face, so the
  * face sits in the upper part of the frame, clear of the dialogue panel.
  */
-export const DIALOGUE_FACE_LIFT = 0.16;
+export const DIALOGUE_FACE_LIFT = 0.24;
 /** Never zoom tighter than this (rad), however far away the speaker is. */
 export const DIALOGUE_MIN_FOV = 0.32;
 /** Exponential easing rate (1/s): ~90% of the way in a quarter second. */
