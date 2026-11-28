@@ -218,7 +218,7 @@ export class VillageJobsFeature implements Feature {
 
   /** Start a job's radiant quest (once). */
   private _startQuest(job: ActiveJob): void {
-    const camp: Record<string, string> = job.camp ? { camp: job.camp.name, landmark: job.camp.id } : {};
+    const camp: Record<string, string> = job.camp ? { camp: job.camp.name, landmark: job.camp.id, direction: job.camp.direction } : {};
     this._deps?.quests.engine.startRadiant(job.templateId, this._questId(job.boardId), { place: job.placeName, ...camp });
   }
 

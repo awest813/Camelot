@@ -25,6 +25,8 @@ export interface QuestObjective {
   required: number;
   current: number;
   completed: boolean;
+  /** Still open when its quest failed. */
+  failed?: boolean;
 }
 
 export interface Quest {
@@ -139,11 +141,13 @@ export class QuestSystem {
           required: node.requiredCount,
           current: n.progress,
           completed: n.completed,
+          ...(n.failed ? { failed: true } : {}),
         });
       }
       const rewards = [
         def.xpReward ? `${def.xpReward} XP` : "",
         def.rewardGold ? `${def.rewardGold} gold` : "",
+        ...(def.rewardItems ?? []).map((r) => `${Math.max(1, r.quantity ?? 1)} × ${itemLabel(r.itemId)}`),
       ].filter(Boolean);
       out.push({
         id,
@@ -159,6 +163,11 @@ export class QuestSystem {
     }
     return out;
   }
+}
+
+/** An item id as the log names it ("health_potion" → "Health Potion"). */
+function itemLabel(itemId: string): string {
+  return itemId.replace(/_\d+$/, "").split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 
 /** Carry a legacy save entry for a quest the engine now owns into the engine. */

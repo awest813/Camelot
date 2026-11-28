@@ -16,10 +16,12 @@ function QuestEntry({ quest }: { quest: Quest }) {
       <h3 class="quest-log__name"><span aria-hidden="true">{mark} </span>{quest.name}
         {state !== "active" && <span class="visually-hidden"> ({state === "done" ? "completed" : "failed"})</span>}
       </h3>
+      {quest.description && <p class="quest-log__description">{quest.description}</p>}
       <ul class="quest-log__objectives">
         {quest.objectives.map((o) => (
-          <li key={o.id} class={o.completed ? "is-done" : ""}>
-            <span aria-hidden="true">{o.completed ? "✓" : "○"} </span>{o.description} ({o.current}/{o.required})
+          <li key={o.id} class={o.completed ? "is-done" : o.failed ? "is-failed" : ""}>
+            <span aria-hidden="true">{o.completed ? "✓" : o.failed ? "✕" : "○"} </span>{o.description}
+            {o.required > 1 && ` (${o.current}/${o.required})`}
           </li>
         ))}
       </ul>

@@ -9,6 +9,7 @@
  */
 import type { DialogueQuestChange, FrameworkRuntime } from "../framework/runtime/framework-runtime";
 import { carriedPickupsOwed } from "../framework/quests/carried-pickups";
+import type { QuestDefinition, QuestEventResult } from "../framework/quests/quest-types";
 import type { GameEventBus } from "./event-bus";
 
 /** The player's pack, as quests use it (framework item ids). */
@@ -51,8 +52,10 @@ export class QuestBridge {
     if (updates.length > 0) { this._d.refreshLog(); this.creditCarried(); } // a step it opened may want what's in the pack
     for (const update of updates) {
       for (const p of update.progressed ?? []) this._d.events().emit("quest:progressed", { questId: update.questId, ...p });
-      if (!update.questCompleted) continue;
       const def = fw.questEngine.getQuestDefinition(update.questId);
+      // Story quests say how they're going (jobs say so themselves).
+      if (def && !update.questCompleted && !fw.questEngine.getRadiantInstance(update.questId)) this._tellProgress(def, update);
+      if (!update.questCompleted) continue;
       this._d.events().emit("quest:completed", { questId: update.questId, xpReward: update.xpReward });
       this._d.notify(`Quest Complete: ${def?.name ?? update.questId}!`, 4000);
       this._d.addFame(def?.fameReward ?? QUEST_FAME);
@@ -66,6 +69,17 @@ export class QuestBridge {
         if (item) this._d.notify(`Quest reward: ${item.name} ×${quantity}`, 2400);
       }
       this._d.markDirty();
+    }
+  }
+
+  private _tellProgress(def: QuestDefinition, update: QuestEventResult): void {
+    for (const p of update.progressed ?? []) {
+      const node = def.nodes.find((n) => n.id === p.nodeId);
+      if (node && p.progress < p.required) this._d.notify(`${def.name}: ${node.description} (${p.progress}/${p.required})`, 2200);
+    }
+    for (const id of update.activatedNodeIds) {
+      const node = def.nodes.find((n) => n.id === id);
+      if (node) this._d.notify(`${def.name}: ${node.description}`, 3000);
     }
   }
 

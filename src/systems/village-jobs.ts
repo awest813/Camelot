@@ -29,6 +29,8 @@ export interface JobTemplate {
   description: string;
   /** Bounty: NPC name prefix to count; supply: item id to deliver; clear: unused (""). */
   target: string;
+  /** The objective as the quest log says it ("Kill 3 bandits"); clearances say "Clear {camp}". */
+  objective?: string;
   required: number;
   rewardGold: number;
   rewardXp: number;
@@ -42,16 +44,19 @@ export const JOB_TEMPLATES: readonly JobTemplate[] = [
   {
     id: "bounty_bandits", kind: "bounty", title: "Bandit Trouble",
     description: "Bandits have been preying on travellers near {place}. Kill three of them.",
+    objective: "Kill 3 bandits",
     target: "Bandit", required: 3, rewardGold: 120, rewardXp: 60,
   },
   {
     id: "bounty_dead", kind: "bounty", title: "The Restless Dead",
     description: "The dead walk in the old ruins beyond {place}. Put three of them back in the ground.",
+    objective: "Lay 3 of the restless dead to rest",
     target: "RuinGuard", required: 3, rewardGold: 150, rewardXp: 75,
   },
   {
     id: "bounty_dragon", kind: "bounty", title: "Wyrm in the North",
     description: "A dragon has been seen over the tundra, and {place} lives in dread. Slay it.",
+    objective: "Slay the dragon",
     target: "DragonBoss", required: 1, rewardGold: 600, rewardXp: 300, minLevel: 5,
   },
   {
@@ -67,16 +72,19 @@ export const JOB_TEMPLATES: readonly JobTemplate[] = [
   {
     id: "supply_iron", kind: "supply", title: "Iron for the Forge",
     description: "The smith at {place} is short of iron. Bring four Iron Ingots.",
+    objective: "Bring 4 iron ingots",
     target: "iron_ingot", required: 4, rewardGold: 70, rewardXp: 30,
   },
   {
     id: "supply_leather", kind: "supply", title: "Strips of Leather",
     description: "{place} needs leather for harness and boots. Bring six Leather Strips.",
+    objective: "Bring 6 leather strips",
     target: "leather_strips", required: 6, rewardGold: 45, rewardXp: 25,
   },
   {
     id: "supply_potions", kind: "supply", title: "Medicine for the Sick",
     description: "Fever has come to {place}. Bring three Health Potions for the sick.",
+    objective: "Bring 3 health potions",
     target: "potion_hp_01", required: 3, rewardGold: 90, rewardXp: 40,
   },
 ];
@@ -106,8 +114,8 @@ export function radiantTemplateOf(t: JobTemplate): RadiantTemplate {
     kind: t.kind === "bounty" ? "kill" : t.kind === "clear" ? "clear" : "deliver",
     name: `${t.title} ({place})`,
     description: t.description,
-    objective: t.kind === "bounty" ? `Kill ${t.required} (${label})`
-      : t.kind === "clear" ? "Clear {camp}" : `Bring ${t.required} × ${t.target.replace(/_/g, " ")}`,
+    objective: t.kind === "clear" ? "Clear {camp}"
+      : t.objective ?? (t.kind === "bounty" ? `Kill ${t.required} (${label})` : `Bring ${t.required} × ${t.target.replace(/_/g, " ")}`),
     report: "Return to {place} for your pay",
     targetId: t.kind === "clear" ? "cleared:{landmark}" : t.target,
     required: t.required,

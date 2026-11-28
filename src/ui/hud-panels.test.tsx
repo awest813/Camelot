@@ -158,3 +158,24 @@ describe("InventoryPanelView", () => {
     view.close();
   });
 });
+
+describe("QuestLogView", () => {
+  it("shows each quest's description, counts only for many, and marks failed steps", async () => {
+    const { QuestLogView } = await import("./quest-log-panel");
+    const view = new QuestLogView();
+    view.update([
+      { id: "a", name: "Bandit Bounty", description: "A bounty on bandits.", isActive: true, isCompleted: false, isFailed: false, reward: "150 XP, 2 × Health Potion",
+        objectives: [{ id: "k", type: "kill", description: "Kill 3 bandits", targetId: "Bandit", required: 3, current: 1, completed: false },
+          { id: "p", type: "fetch", description: "Pick up a token", targetId: "t", required: 1, current: 0, completed: false }] },
+      { id: "b", name: "Parley", description: "", isActive: false, isCompleted: false, isFailed: true,
+        objectives: [{ id: "t", type: "talk", description: "Speak with the Guard", targetId: "Guard", required: 1, current: 0, completed: false, failed: true }] },
+    ] as never);
+    view.open(() => {});
+    const text = document.querySelector(".quest-log")!.textContent!;
+    expect(text).toContain("A bounty on bandits.");
+    expect(text).toContain("Kill 3 bandits (1/3)");
+    expect(text).not.toContain("(0/1)");
+    expect(document.querySelector(".quest-log__objectives .is-failed")?.textContent).toContain("✕");
+    view.close?.();
+  });
+});

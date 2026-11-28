@@ -32,7 +32,7 @@ import { ActorsKey, IndoorsKey, ClockKey, FeedbackKey, PlayerKey, QuestsKey, Vil
 export const RAID_TEMPLATE: RadiantTemplate = {
   id: "village_raid", kind: "defend", name: "Raid on {place}",
   description: "Bandits are raiding {place}. Drive them off before they take the village.",
-  objective: "Drive off the raiders ({required})", targetId: "", required: 2,
+  objective: "Drive off the raiders", targetId: "", required: 2,
   rewardGold: 35, xpReward: 25, fameReward: 10, perCount: true,
 };
 
@@ -126,7 +126,9 @@ export class VillageRaidFeature implements Feature {
       this._clearAftermath();
       const engine = deps.quests.engine;
       for (const [id, r] of Object.entries(engine.getSnapshot().radiant ?? {})) {
-        if (r.templateId === RAID_TEMPLATE.id) engine.failQuest(id);
+        if (r.templateId === RAID_TEMPLATE.id && engine.failQuest(id)) {
+          deps.feedback.notify(`Quest failed: ${engine.getQuestDefinition(id)?.name ?? "the raid"}. The raiders came and went while you were away.`, 4000);
+        }
       }
     });
 
@@ -150,7 +152,7 @@ export class VillageRaidFeature implements Feature {
         const p = deps.player.position();
         if (plan && Math.hypot(p.x - plan.center.x, p.z - plan.center.z) < RAID_LEAVE_DISTANCE) return;
         this._clearAftermath();
-        deps.feedback.notify(`You left ${raid.villageName} to the raiders.`, 4000);
+        deps.feedback.notify(`You left ${raid.villageName} to the raiders. Quest failed.`, 4000);
       },
     });
 

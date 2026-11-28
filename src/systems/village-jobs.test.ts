@@ -71,9 +71,9 @@ describe("VillageJobBoard", () => {
 
   it("each template is a radiant quest template", () => {
     const bounty = radiantTemplateOf(VillageJobBoard.template("bounty_dead")!);
-    expect(bounty).toMatchObject({ kind: "kill", targetId: "RuinGuard", required: 3, name: "The Restless Dead ({place})", objective: "Kill 3 (Ruin Guard)", fameReward: 5 });
+    expect(bounty).toMatchObject({ kind: "kill", targetId: "RuinGuard", required: 3, name: "The Restless Dead ({place})", objective: "Lay 3 of the restless dead to rest", fameReward: 5 });
     const supply = radiantTemplateOf(VillageJobBoard.template("supply_iron")!);
-    expect(supply).toMatchObject({ kind: "deliver", targetId: "iron_ingot", objective: "Bring 4 × iron ingot" });
+    expect(supply).toMatchObject({ kind: "deliver", targetId: "iron_ingot", objective: "Bring 4 iron ingots" });
   });
 
   it("supply runs take the goods and pay on the spot; short deliveries take nothing", () => {

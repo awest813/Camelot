@@ -46,4 +46,14 @@ describe("QuestBridge", () => {
     t.bridge.creditCarried();
     expect(t.fw.questEngine.getQuestStatus("quest_collect_potions")).toBe("completed");
   });
+
+  it("a story quest says how it's going, and what comes next", () => {
+    const t = setup();
+    t.fw.questEngine.activateQuest("quest_bandit_bounty");
+    t.bridge.apply("kill", "Bandit");
+    expect(t.notes.at(-1)).toMatch(/Bandit Bounty: .*\(1\/3\)/);
+    t.bridge.apply("kill", "Bandit");
+    t.bridge.apply("kill", "Bandit");
+    expect(t.notes.some((n) => /Bandit Bounty: Pick up a bandit token/.test(n))).toBe(true);
+  });
 });

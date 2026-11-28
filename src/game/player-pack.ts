@@ -93,7 +93,7 @@ export class PlayerPack {
     }
     const shop = stockItem(id);
     const item: Item = {
-      id, name: def.name, description: def.description, stackable: def.stackable, quantity, weight: shop?.weight ?? 0.3,
+      id, name: def.name, description: shop?.description ?? def.description, stackable: def.stackable, quantity, weight: shop?.weight ?? 0.3, // (the shop's words match its stats)
       stats: shop?.stats ?? (frameworkId === "health_potion" ? { ...HEALTH_POTION_STATS } : { value: 10 }),
     };
     if (def.slot) item.slot = def.slot;
