@@ -91,6 +91,8 @@ export interface GameEvents {
   "dialogue:action": { eventId: string; npcName: string | null; payload?: Record<string, unknown> };
   /** The player started talking to an NPC (by its key). */
   "dialogue:started": { npcName: string };
+  /** A line spoken in a conversation (its length, and whose voice). */
+  "dialogue:line": { voiceKey: string; chars: number };
   /** A conversation ended and the dialogue UI is gone. */
   "dialogue:closed": Record<string, never>;
   /** The quest log was opened. */

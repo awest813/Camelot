@@ -143,6 +143,7 @@ export class AudioSystem {
       bus.on("item:consumed", () => this.playGulp()),
       bus.on("stealth:detected", () => this.playAlert()),
       bus.on("player:died", () => this.playKnell()),
+      bus.on("dialogue:line", ({ voiceKey, chars }) => this.playMurmur(voiceKey, chars)),
       bus.on("weather:changed", ({ state }) => { this._weather = state; this._mixAmbience(); }),
       bus.on("time:hour", ({ hour }) => { this._night = hour >= 21 || hour < 5; this._mixAmbience(); }),
     ];
@@ -315,6 +316,27 @@ export class AudioSystem {
     const t = this._ctx.currentTime;
     this._playTone("sine", 240, 140, 0.16, 0.1, t);
     this._playTone("sine", 220, 120, 0.12, 0.1, t + 0.16);
+  }
+
+  /**
+   * A line spoken: a murmur of syllables in the speaker's own voice (its
+   * pitch from their name, so the same person always sounds the same),
+   * longer for a longer line, not words, just the sound of someone talking.
+   */
+  public playMurmur(voiceKey: string, chars: number): void {
+    this._resume();
+    let h = 2166136261;
+    for (let i = 0; i < voiceKey.length; i++) h = Math.imul(h ^ voiceKey.charCodeAt(i), 16777619);
+    const base = 95 + ((h >>> 0) % 1000) / 1000 * 135; // a low voice to a high one
+    const syllables = Math.max(3, Math.min(10, Math.round(chars / 9)));
+    const t = this._ctx.currentTime;
+    for (let i = 0; i < syllables; i++) {
+      const at = t + i * 0.11 + cosmeticRng.next() * 0.03;
+      const pitch = base * (0.9 + cosmeticRng.next() * 0.25) * (i === syllables - 1 ? 0.88 : 1); // falls at the end
+      const len = 0.07 + cosmeticRng.next() * 0.05;
+      this._playTone("triangle", pitch, pitch * 0.95, 0.045, len, at);
+      this._playNoiseBurst(0.012, len, pitch * 4, pitch * 9, at); // breath, a vowel's colour
+    }
   }
 
   /** Seen: a sharp, rising sting. */

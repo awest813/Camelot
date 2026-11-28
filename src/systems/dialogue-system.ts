@@ -184,6 +184,8 @@ export class DialogueSystem {
     ++this._renderToken;
     this._speaker = speaker;
     this._text = text;
+    // Heard, as well as read: a murmur in the speaker's voice (audio).
+    this.events?.emit("dialogue:line", { voiceKey: this._activeNpc?.key ?? speaker, chars: text.length });
     this._choices = options;
     this._setSelected(options.findIndex((o) => o.enabled));
     this._installKeyHandler();

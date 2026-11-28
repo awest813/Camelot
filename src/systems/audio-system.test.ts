@@ -197,6 +197,21 @@ describe('AudioSystem', () => {
         expect(mockCtx.createBufferSource.mock.calls.length, 'no thunder in the cave').toBe(inside);
     });
 
+    it('a spoken line murmurs in the speaker\'s own voice: more syllables for a longer line, the same pitch each time', () => {
+        const syllables = (key: string, chars: number) => {
+            const before = mockCtx.createOscillator.mock.calls.length;
+            audio.playMurmur(key, chars);
+            return mockCtx.createOscillator.mock.results.slice(before).map((r) => r.value);
+        };
+        expect(syllables('Innkeeper_1', 10)).toHaveLength(3);
+        expect(syllables('Innkeeper_1', 200)).toHaveLength(10);
+        const pitchOf = (oscs: Array<{ frequency: { setValueAtTime: { mock: { calls: number[][] } } } }>) => oscs[0].frequency.setValueAtTime.mock.calls[0][0];
+        const a = pitchOf(syllables('Smith_7', 40) as never), b = pitchOf(syllables('Smith_7', 40) as never);
+        expect(Math.abs(a - b) / a, 'the same voice (within the syllable sway)').toBeLessThan(0.3);
+        expect(a).toBeGreaterThan(80);
+        expect(a).toBeLessThan(300);
+    });
+
     it('playMeleeAttack creates oscillator and buffer source nodes', () => {
         const oscBefore = mockCtx.createOscillator.mock.calls.length;
         const srcBefore = mockCtx.createBufferSource.mock.calls.length;
