@@ -425,7 +425,12 @@ export class CombatSystem {
    * or shock damage (against the target's resistances), or life taken
    * (Absorb Health heals you) or magicka drawn (Drain Magicka restores yours).
    */
+  /** A poison on the blade (alchemy's coating): lands with each blow. Set by the game. */
+  public weaponCoating: ((npc: NPC) => number) | null = null;
+
   private _weaponEnchantmentHit(npc: NPC): void {
+    const poisoned = npc.isDead ? 0 : this.weaponCoating?.(npc) ?? 0;
+    if (poisoned > 0) this.events?.emit("combat:npcDamaged", { npc, damage: poisoned });
     const ench = this._equipment?.getEquipped().get("mainHand")?.stats?.enchantment;
     if (!ench || npc.isDead) return;
     const element = ({ fire_damage: "fire", frost_damage: "frost", shock_damage: "shock" } as const)[ench.effectId as "fire_damage"];

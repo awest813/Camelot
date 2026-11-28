@@ -181,6 +181,7 @@ export class CraftingFeature implements Feature {
           feedback().markDirty(); // ingredients spent, a potion made: saved state
         };
         p.onDrink = (potionId) => { this.alchemy.drinkPotion(potionId); feedback().markDirty(); };
+        p.onCoat = (potionId) => { if (this.alchemy.coatWeapon(potionId)) feedback().markDirty(); };
         p.onTaste = (id) => { this.alchemy.eatIngredient(id); feedback().markDirty(); }; // learn its first effect
         p.onClosed = () => modal().restoreGameplay(); // its own ✕
       },
@@ -265,7 +266,7 @@ export class CraftingFeature implements Feature {
     ctx.scope.add(() => {
       this.alchemy.onPotionCrafted = null;
       const a = this.alchemyPanel.current, e = this.enchantingPanel.current, f = this.forgePanel.current;
-      if (a) { a.onCraft = a.onDrink = a.onTaste = null; a.onClosed = null; }
+      if (a) { a.onCraft = a.onDrink = a.onTaste = a.onCoat = null; a.onClosed = null; }
       if (e) { e.onEnchant = null; e.onClosed = null; }
       if (f) { f.onCraft = null; f.onClose = null; }
       this.alchemyPanel.close();

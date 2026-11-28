@@ -83,7 +83,21 @@ export interface AlchemySaveState {
   craftedPotions: AlchemyPotion[];
   /** The brewer's practised hand (0–100). */
   alchemySkill?: number;
+  /** A poison on the blade, if any. */
+  coating?: WeaponCoating | null;
 }
+
+/** A poison spread on the blade: its harm lands with each of the next few blows. */
+export interface WeaponCoating {
+  name: string;
+  /** Harm per blow. */
+  damage: number;
+  /** Blows left before it's spent. */
+  hits: number;
+}
+
+/** Blows a coat of poison lasts. */
+export const COATING_HITS = 3;
 
 // ── Effect catalogue ──────────────────────────────────────────────────────────
 
@@ -547,6 +561,45 @@ export class AlchemySystem {
     return true;
   }
 
+  /** The poison on the player's blade (set by {@link coatWeapon}). */
+  public coating: WeaponCoating | null = null;
+
+  /** How much a potion would harm a foe per blow if spread on a blade (0: it wouldn't). */
+  public static coatingHarm(potion: AlchemyPotion): number {
+    return potion.effects.filter((e) => e.effectId === "damage_health").reduce((n, e) => n + e.magnitude * 2, 0);
+  }
+
+  /**
+   * Spread a poison on the blade instead of drinking it: its harm lands with
+   * the next {@link COATING_HITS} blows. Only a poison that harms will do.
+   */
+  public coatWeapon(potionId: string): boolean {
+    const idx = this._craftedPotions.findIndex((p) => p.id === potionId);
+    if (idx === -1) return false;
+    const harm = AlchemySystem.coatingHarm(this._craftedPotions[idx]);
+    if (harm <= 0) {
+      this._ui.showNotification("Only a poison that harms will take on a blade.", 2200);
+      return false;
+    }
+    const potion = this._craftedPotions.splice(idx, 1)[0];
+    this.coating = { name: potion.name, damage: harm, hits: COATING_HITS };
+    this._ui.showNotification(`Your blade is coated with ${potion.name} (${COATING_HITS} blows).`, 2600);
+    return true;
+  }
+
+  /** A blow landed: the coating's harm, if any, goes in. Returns the harm done. */
+  public strikeWithCoating(target: { isDead: boolean; takeDamage(amount: number): void }): number {
+    const c = this.coating;
+    if (!c || target.isDead) return 0;
+    target.takeDamage(c.damage);
+    c.hits -= 1;
+    if (c.hits <= 0) {
+      this.coating = null;
+      this._ui.showNotification("The poison on your blade is spent.", 1800);
+    }
+    return c.damage;
+  }
+
   // ── Private helpers ───────────────────────────────────────────────────────
 
   /**
@@ -676,11 +729,15 @@ export class AlchemySystem {
       discoveredEffects,
       craftedPotions: this._craftedPotions.slice(),
       alchemySkill: this.alchemySkill,
+      ...(this.coating ? { coating: { ...this.coating } } : {}),
     };
   }
 
   public restoreFromSave(state: AlchemySaveState): void {
     if (!state) return;
+    const c = state.coating;
+    this.coating = c && typeof c.name === "string" && typeof c.damage === "number" && typeof c.hits === "number" && c.hits > 0
+      ? { name: c.name, damage: Math.max(0, c.damage), hits: Math.min(COATING_HITS, Math.floor(c.hits)) } : null;
     if (typeof state.alchemySkill === "number" && Number.isFinite(state.alchemySkill)) {
       this.alchemySkill = Math.max(0, Math.min(100, state.alchemySkill));
     }

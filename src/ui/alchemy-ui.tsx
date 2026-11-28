@@ -5,8 +5,7 @@
  * unchanged: toggle / refresh / isVisible, and onCraft / onDrink / onClosed.
  */
 import { render } from "preact";
-import type { AlchemySystem } from "../systems/alchemy-system";
-import { ALCHEMY_EFFECTS } from "../systems/alchemy-system";
+import { ALCHEMY_EFFECTS, AlchemySystem } from "../systems/alchemy-system";
 import { ModalDialog } from "./preact/modal-dialog";
 
 /** Most ingredients one brew can take. */
@@ -20,6 +19,7 @@ interface AlchemyPanelProps {
   onClear(): void;
   onTaste(): void;
   onDrink(potionId: string): void;
+  onCoat(potionId: string): void;
   onClose(): void;
 }
 
@@ -57,6 +57,7 @@ export function AlchemyPanel(p: AlchemyPanelProps) {
         <section class="craft-panel__section" aria-label="Crafted potions">
           <h3 class="craft-panel__section-title">Crafted Potions</h3>
           {potions.length === 0 && <p class="craft-panel__empty">No potions crafted</p>}
+          {p.system.coating && <p class="craft-panel__hint">On your blade: {p.system.coating.name} ({p.system.coating.hits} blows left)</p>}
           {potions.map((potion) => (
             <div key={potion.id} class="craft-panel__row">
               <span>
@@ -68,7 +69,13 @@ export function AlchemyPanel(p: AlchemyPanelProps) {
                   }).join(" | ")}
                 </span>
               </span>
-              <button type="button" class="craft-panel__btn craft-panel__btn--small" onClick={() => p.onDrink(potion.id)}>Drink</button>
+              <span>
+                {AlchemySystem.coatingHarm(potion) > 0 && (
+                  <button type="button" class="craft-panel__btn craft-panel__btn--small" onClick={() => p.onCoat(potion.id)}
+                    title={`Spread it on your blade: ${AlchemySystem.coatingHarm(potion)} harm with each of the next 3 blows`}>Coat blade</button>
+                )}
+                <button type="button" class="craft-panel__btn craft-panel__btn--small" onClick={() => p.onDrink(potion.id)}>Drink</button>
+              </span>
             </div>
           ))}
         </section>
@@ -90,6 +97,8 @@ export class AlchemyUI {
   public onCraft: ((ingredientIds: string[]) => void) | null = null;
   /** Fired when the player drinks a crafted potion. */
   public onDrink: ((potionId: string) => void) | null = null;
+  /** Fired when the player spreads a poison on their blade. */
+  public onCoat: ((potionId: string) => void) | null = null;
   /** Fired when the player tastes a raw ingredient (to learn its first effect). */
   public onTaste: ((ingredientId: string) => void) | null = null;
   /** Fired when the player closes the panel (✕, Escape or the backdrop). */
@@ -161,6 +170,7 @@ export class AlchemyUI {
           this._render();
         }}
         onDrink={(id) => { this.onDrink?.(id); this._render(); }}
+        onCoat={(id) => { this.onCoat?.(id); this._render(); }}
         onClose={() => { this.toggle(false); this.onClosed?.(); }}
       />,
       this._host,

@@ -444,7 +444,7 @@ export function installGameFeatures(game: Game): void {
         level: (id) => game.skillProgressionSystem?.getSkill(id)?.level ?? 0, effective: (id) => (game.skillProgressionSystem?.getSkill(id)?.level ?? 0) + (id === "speechcraft" ? game.player?.perkPersuasionBonus ?? 0 : 0),
         gainXP: (id, base) => game.skillProgressionSystem?.gainXP(id, base),
       });
-      k.install(game._crafting);
+      k.install(game._crafting); game.combatSystem.weaponCoating = (npc) => game._crafting.alchemy.strikeWithCoating(npc); // a poisoned blade
       game._spellMaking = new SpellMakingFeature(game.spellSystem);
       k.install(game._spellMaking);
       k.install(new ProvisionsFeature({ inventory: game.inventorySystem, quiver: game.projectileSystem, spells: game.spellSystem,

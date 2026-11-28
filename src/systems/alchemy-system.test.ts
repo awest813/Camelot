@@ -398,3 +398,36 @@ describe("AlchemySystem — lasting potion effects go through the game's effects
     expect(apply("night_eye", 10, 30), "owl-sight isn't in the game: no claim it worked").not.toMatch(/Owl-sight/);
   });
 });
+
+describe("AlchemySystem — poisons on a blade", () => {
+  const make = () => {
+    const ui = { showNotification: vi.fn() };
+    const player = { health: 100, maxHealth: 100, magicka: 50, maxMagicka: 50, stamina: 50, maxStamina: 50, notifyDamageTaken: vi.fn() };
+    const a = new AlchemySystem(player as never, ui as never);
+    a.addIngredient("henbane", 1);
+    a.addIngredient("fly_agaric", 1);
+    return { a, player };
+  };
+
+  it("a harmful poison coats the blade instead of hurting the drinker, for three blows", () => {
+    const { a, player } = make();
+    const poison = a.craftPotion(["henbane", "fly_agaric"])!; // both Damage Health
+    expect(AlchemySystem.coatingHarm(poison)).toBeGreaterThan(0);
+    expect(a.coatWeapon(poison.id)).toBe(true);
+    expect(a.craftedPotions).toHaveLength(0);
+    expect(player.health).toBe(100);
+    const foe = { isDead: false, takeDamage: vi.fn() };
+    for (let i = 0; i < 3; i++) expect(a.strikeWithCoating(foe)).toBeGreaterThan(0);
+    expect(a.strikeWithCoating(foe)).toBe(0);
+    expect(foe.takeDamage).toHaveBeenCalledTimes(3);
+  });
+
+  it("the coating is saved", () => {
+    const { a } = make();
+    a.coatWeapon(a.craftPotion(["henbane", "fly_agaric"])!.id);
+    a.strikeWithCoating({ isDead: false, takeDamage: () => {} });
+    const b = make().a;
+    b.restoreFromSave(JSON.parse(JSON.stringify(a.getSaveState())));
+    expect(b.coating?.hits).toBe(2);
+  });
+});
