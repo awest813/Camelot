@@ -225,7 +225,10 @@ test("a village is built, populated and discovered on entry", async ({ page }) =
     await new Promise((r) => setTimeout(r, 1500));
     // Where the face lands on screen (0..1, y down).
     const eng = g.scene.getEngine();
-    const face = new c.position.constructor(p.x, p.y + 0.62, p.z);
+    // The face as the game aims at it: just under the top of the drawn model (else the capsule's guess).
+    const parts = npc.mesh.getChildMeshes(false).filter((m: any) => m.isEnabled() && m.isVisible && m.getTotalVertices() > 0);
+    const top = parts.length ? Math.max(...parts.map((m: any) => m.getBoundingInfo().boundingBox.maximumWorld.y)) : p.y + 0.72;
+    const face = new c.position.constructor(p.x, top - 0.1, p.z);
     const vp = c.viewport.toGlobal(eng.getRenderWidth(), eng.getRenderHeight());
     const proj = (c.position.constructor as any).Project(face, (g.scene.getTransformMatrix() as any).constructor.IdentityReadOnly, g.scene.getTransformMatrix(), vp);
     const during = {
