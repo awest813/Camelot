@@ -129,6 +129,32 @@ describe("LandmarksFeature (headless, through the kernel)", () => {
     expect(lm.mark!("site_nothing_0_0")).toBe(false);
   });
 
+  it("asked for news, folk tell of the nearest unfound place and mark it; reaching it still counts as finding it", () => {
+    const t = setup();
+    t.k.services.provide(WorldInfoKey, { chunkSize: 50, biome: () => "desert", pondAt: () => false, seed: () => null, setSeed: () => {}, loadedChunks: () => 0 });
+    const notify = t.k.services.get(FeedbackKey).notify as unknown as { mock: { calls: unknown[][] } };
+    const notes = { at: (i: number) => notify.mock.calls.at(i)?.[0] as string };
+    t.k.events.emit("dialogue:action", { eventId: "rumor:tell", npcName: "Innkeeper" });
+    t.k.events.emit("dialogue:closed", {});
+    expect(notes.at(-1)).toMatch(/^Word of .+: .+ to the [a-z-]+\. It's on your map\.$/);
+    expect(t.discovered.size, "marked on the map").toBe(1);
+    expect(t.grants, "hearing isn't finding: no experience yet").toEqual([]);
+    // A second ask tells of another place.
+    t.k.events.emit("dialogue:action", { eventId: "rumor:tell", npcName: "Innkeeper" });
+    t.k.events.emit("dialogue:closed", {});
+    expect(t.discovered.size).toBe(2);
+    // Reaching a place known by word: found, for its experience and its event.
+    const [id, place] = [...t.discovered][0];
+    const lm: PlacedLandmark = { ...GRAVES, id, name: place.name, x: place.at.x, z: place.at.z - 12, arrive: { x: place.at.x, z: place.at.z } };
+    t.k.services.get(LandmarksKey).placed("k", [lm]);
+    t.pos.x = lm.x; t.pos.z = lm.z;
+    t.step(1);
+    expect(t.grants.map((g) => g.label)).toEqual([`Discovered: ${place.name}`]);
+    expect(t.found).toContain(place.name);
+    t.step(2);
+    expect(t.grants, "once").toHaveLength(1);
+  });
+
   it("a site's chest taken from at all doesn't refill for three days (no partial-take refills)", () => {
     const t = setup();
     t.hours = 5;

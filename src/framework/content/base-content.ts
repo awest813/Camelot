@@ -102,6 +102,7 @@ export const frameworkBaseContent: RpgContentBundle = {
               id: "rumors",
               text: "Any news from the road?",
               nextNodeId: "rumors_reply",
+              effects: [{ type: "emit_event", eventId: "rumor:tell" }], // a real place, marked on the map (landmarks)
             },
             {
               id: "leave",
@@ -113,7 +114,7 @@ export const frameworkBaseContent: RpgContentBundle = {
         {
           id: "rumors_reply",
           speaker: "Merchant",
-          text: "Strange lights in the old ruins to the east. Locals say undead stir there. I say good business — adventurers pay well for potions.",
+          text: "Strange lights in the old places, they say, and things stirring that should lie still. I say good business — adventurers pay well for potions.",
           choices: [
             {
               id: "thanks",
@@ -167,6 +168,7 @@ export const frameworkBaseContent: RpgContentBundle = {
               id: "rumors",
               text: "Heard anything interesting lately?",
               nextNodeId: "rumors_reply",
+              effects: [{ type: "emit_event", eventId: "rumor:tell" }], // a real place, marked on the map (landmarks)
             },
             {
               id: "hire",
@@ -267,6 +269,7 @@ export const frameworkBaseContent: RpgContentBundle = {
               id: "rumors",
               text: "Heard anything worth knowing?",
               nextNodeId: "rumors_reply",
+              effects: [{ type: "emit_event", eventId: "rumor:tell" }], // a real place, marked on the map (landmarks)
             },
             {
               id: "kitten",
@@ -352,7 +355,7 @@ export const frameworkBaseContent: RpgContentBundle = {
         {
           id: "rumors_reply",
           speaker: "Barkeeper",
-          text: "There's been talk of trouble on the eastern trade road. Merchants coming in short a few guards. Whatever's out there, it's bold.",
+          text: "There's been talk of trouble on the trade roads. Merchants coming in short a few guards. Whatever's out there, it's bold.",
           choices: [
             { id: "back", text: "Interesting. Thanks.", nextNodeId: "greet" },
             { id: "leave", text: "I'll keep my eyes open.", endsDialogue: true },
@@ -385,6 +388,7 @@ export const frameworkBaseContent: RpgContentBundle = {
               id: "rumors",
               text: "Heard anything useful lately?",
               nextNodeId: "rumors_reply",
+              effects: [{ type: "emit_event", eventId: "rumor:tell" }], // a real place, marked on the map (landmarks)
             },
             {
               id: "leave",

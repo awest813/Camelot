@@ -133,7 +133,12 @@ export class DialogueSystem {
     // Fallback dialogue with generic rumors when no framework session exists.
     const name = displayNameOf(npc.key);
     const farewell = (text: string) => ({ text, callback: () => this.endDialogue(), enabled: true });
-    const rumours = () => this._render(name, "Aye, there's talk of strange lights near the old ruins to the north. Folk say it's best not to linger after dark.", [
+    const rumours = () => {
+      // A real place, told of when the talk ends and marked on the map (landmarks).
+      this.events?.emit("dialogue:action", { eventId: "rumor:tell", npcName: npc.key });
+      rumourLine();
+    };
+    const rumourLine = () => this._render(name, "Aye, there's talk of a place or two. Folk say it's best not to linger out there after dark.", [
       { text: "Sounds dangerous.", enabled: true, callback: () => this._render(name, "That it is. But fortune favors the bold, they say. Safe travels.", [farewell("Farewell.")]) },
       farewell("I'll keep that in mind. Goodbye."),
     ]);

@@ -24,6 +24,7 @@
 import type { Feature, FeatureContext } from "../../core/kernel";
 import { buildWildChunk, type PlacedLandmark } from "../../world/site-specs";
 import { WILD_SCATTER, WILD_SITES } from "../../content/sites";
+import { compassWord, roughDistance } from "../../core/compass";
 import type { SiteBuilderService } from "../services";
 import { ClockKey, FastTravelKey, FeedbackKey, LandmarksKey, PlayerKey, VillagesKey, WorldInfoKey, ownSave } from "../services";
 
@@ -35,6 +36,8 @@ export const QUIET_HOURS = 72;
 
 /** Seconds between looks for landmarks in reach. */
 const LOOK_EVERY = 0.5;
+/** How far (in chunks) folk's rumours reach. */
+const RUMOUR_REACH = 8;
 
 export class LandmarksFeature implements Feature {
   public readonly id = "landmarks";
@@ -46,6 +49,8 @@ export class LandmarksFeature implements Feature {
   private readonly _cleared = new Map<string, number>();
   /** When each site's chest was last emptied, in elapsed game hours (saved). */
   private readonly _looted = new Map<string, number>();
+  /** Places known by word only (a rumour, a job), on the map but not yet found (saved): finding them still counts. */
+  private readonly _heardOf = new Set<string>();
 
   /** The site's chest was emptied and has not filled again yet. */
   public isChestLooted(id: string): boolean {
@@ -73,10 +78,14 @@ export class LandmarksFeature implements Feature {
       save: () => ({
         cleared: Object.fromEntries([...this._cleared].sort(([a], [b]) => (a < b ? -1 : 1))),
         looted: Object.fromEntries([...this._looted].sort(([a], [b]) => (a < b ? -1 : 1))),
+        ...(this._heardOf.size ? { heardOf: [...this._heardOf].sort() } : {}),
       }),
       load: (data) => {
         this._cleared.clear();
         this._looted.clear();
+        this._heardOf.clear();
+        const heard = (data as { heardOf?: unknown } | undefined)?.heardOf;
+        if (Array.isArray(heard)) for (const id of heard) if (typeof id === "string") this._heardOf.add(id);
         const looted = (data as { looted?: unknown } | undefined)?.looted;
         if (looted && typeof looted === "object") {
           for (const [id, at] of Object.entries(looted)) if (typeof at === "number") this._looted.set(id, at);
@@ -125,7 +134,9 @@ export class LandmarksFeature implements Feature {
       mark: (id) => {
         const m = /_(-?\d+)_(-?\d+)$/.exec(id);
         const lm = m ? landmarksOf(Number(m[1]), Number(m[2])).find((l) => l.id === id) : undefined;
-        return lm ? discover(lm) : false;
+        if (!lm || !discover(lm)) return false;
+        this._heardOf.add(lm.id);
+        return true;
       },
     });
     // A site's chest emptied: it stays empty for a while (no refilling it by leaving and coming back).
@@ -141,6 +152,33 @@ export class LandmarksFeature implements Feature {
       this._looted.set(id.slice("chest_".length), this._now());
       s.get(FeedbackKey).markDirty();
     });
+    // "Heard anything?": the nearest place the player hasn't found (and that
+    // isn't cleared), told of when the talk ends and marked on the map.
+    let rumourAsked = false;
+    ctx.on("dialogue:action", ({ eventId }) => { if (eventId === "rumor:tell") rumourAsked = true; });
+    ctx.on("dialogue:closed", () => {
+      if (!rumourAsked) return;
+      rumourAsked = false;
+      const fb = s.get(FeedbackKey), travel = s.get(FastTravelKey);
+      const p = s.get(PlayerKey).position();
+      const size = s.get(WorldInfoKey).chunkSize;
+      const ox = Math.round(p.x / size), oz = Math.round(p.z / size);
+      let best: PlacedLandmark | null = null, bestD = Infinity;
+      for (let cx = ox - RUMOUR_REACH; cx <= ox + RUMOUR_REACH; cx++) {
+        for (let cz = oz - RUMOUR_REACH; cz <= oz + RUMOUR_REACH; cz++) {
+          for (const lm of landmarksOf(cx, cz)) {
+            if (travel.isDiscovered(lm.id) || this.isCleared(lm.id)) continue;
+            const d = (lm.x - p.x) ** 2 + (lm.z - p.z) ** 2;
+            if (d < bestD) { bestD = d; best = lm; }
+          }
+        }
+      }
+      if (!best) { fb.notify("Nothing you haven't heard already.", 2600); return; }
+      if (discover(best)) this._heardOf.add(best.id);
+      fb.notify(`Word of ${best.name}: ${roughDistance(Math.sqrt(bestD))} to the ${compassWord(best.x - p.x, best.z - p.z)}. It's on your map.`, 4200);
+      fb.markDirty();
+    });
+
     ctx.on("chunk:unloaded", ({ chunkKey }) => {
       for (const lm of this._loaded.get(chunkKey) ?? []) this._standing.delete(lm.id);
       this._loaded.delete(chunkKey);
@@ -175,7 +213,9 @@ export class LandmarksFeature implements Feature {
         for (const list of this._loaded.values()) {
           for (const lm of list) {
             const dx = p.x - lm.x, dz = p.z - lm.z;
-            if (dx * dx + dz * dz > lm.radius * lm.radius || travel.isDiscovered(lm.id)) continue;
+            if (dx * dx + dz * dz > lm.radius * lm.radius) continue;
+            // Known by word only (a rumour, a job): reaching it is still finding it.
+            if (travel.isDiscovered(lm.id) && !this._heardOf.delete(lm.id)) continue;
             discover(lm);
             const fb = s.get(FeedbackKey);
             fb.grant({ xp: lm.xp, label: `Discovered: ${lm.name}` });

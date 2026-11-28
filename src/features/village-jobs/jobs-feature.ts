@@ -22,6 +22,8 @@ import { JOB_TEMPLATES, VillageJobBoard, radiantTemplateOf, type ActiveJob, type
 import { clearedEvent, deliverEvent, reportEvent } from "../../framework/quests/radiant";
 import { JobBoardUI } from "../../ui/job-board-ui";
 import { FeedbackKey, InventoryKey, LandmarksKey, WorldInfoKey, ModalKey, PlayerKey, QuestsKey, VillagesKey, type FeedbackService, type InventoryService, type ModalService, type PlayerService, type QuestsService, type VillagesService, ownSave, ownTransient, JobsKey } from "../services";
+import { compassWord } from "../../core/compass";
+export { compassWord };
 
 export interface JobBoardRef {
   boardId: string;
@@ -50,12 +52,7 @@ interface JobDeps {
   readonly villages: VillagesService;
 }
 
-const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"] as const;
-/** Which way (dx, dz) points, as a word (north is +z). */
-export function compassWord(dx: number, dz: number): string {
-  const sector = Math.round(Math.atan2(dx, dz) / (Math.PI / 4));
-  return COMPASS[((sector % 8) + 8) % 8];
-}
+
 
 export class VillageJobsFeature implements Feature {
   public readonly id = "village-jobs";
