@@ -52,7 +52,8 @@ export type ActiveEffectType =
   | "frost_damage"
   | "shock_damage"
   | "silence"
-  | "burden";
+  | "burden"
+  | "fortify_speed";
 
 export interface ActiveEffect {
   /** Unique instance id (e.g. "flames_dot_<timestamp>"). */

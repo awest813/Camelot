@@ -4,9 +4,13 @@ import { SpellEffectsFeature } from "./spell-effects-feature";
 
 function setup() {
   const k = new Kernel();
-  const added: Array<{ effectType: string; magnitude: number; duration: number }> = [];
+  const added: Array<{ id: string; effectType: string; magnitude: number; duration: number }> = [];
   const d = {
-    effects: { addEffect: (e: { effectType: string; magnitude: number; duration: number }) => { added.push(e); } },
+    effects: {
+      addEffect: (e: { id: string; effectType: string; magnitude: number; duration: number }) => { added.push(e); },
+      totalMagnitude: (t: string) => { const byId = new Map(added.map((e) => [e.id, e])); return [...byId.values()].filter((e) => e.effectType === t).reduce((a, e) => a + e.magnitude, 0); },
+    },
+    player: { hasteMultiplier: 1 },
     stealth: { unseenSeconds: 0 },
     swim: { waterBreathingSeconds: 0 },
     alchemy: { effects: null as null | { timed: (...a: any[]) => void; unseen: (s: number) => void } },
@@ -37,5 +41,27 @@ describe("SpellEffectsFeature", () => {
     expect(t.d.stealth.unseenSeconds).toBe(30);
     t.k.uninstall("spell-effects");
     expect(t.d.alchemy.effects).toBeNull();
+  });
+
+  it("a second draught of the same kind refreshes the first instead of stacking with it", () => {
+    const t = setup();
+    t.d.alchemy.effects!.timed("resist_damage", 40, 60, "Resist harm");
+    t.d.alchemy.effects!.timed("resist_damage", 40, 60, "Resist harm");
+    t.d.alchemy.effects!.timed("resist_damage", -20, 60, "Weakness");
+    const [a, b, c] = t.added;
+    expect(a.id).toBe(b.id);
+    expect(c.id).not.toBe(a.id);
+  });
+
+  it("Fortify Speed hastens the hero while it lasts, capped at half again", () => {
+    const t = setup();
+    t.d.alchemy.effects!.timed("fortify_speed", 30, 30, "Fleetness");
+    t.k.phases.run("sim", 0.016);
+    expect(t.d.player.hasteMultiplier).toBeCloseTo(1.3);
+    t.d.alchemy.effects!.timed("fortify_speed", 90, 30, "Fleetness");
+    t.k.phases.run("sim", 0.016);
+    expect(t.d.player.hasteMultiplier).toBeCloseTo(1.5);
+    t.k.uninstall("spell-effects");
+    expect(t.d.player.hasteMultiplier).toBe(1);
   });
 });

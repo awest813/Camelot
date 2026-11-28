@@ -449,7 +449,7 @@ export function installGameFeatures(game: Game): void {
       k.install(game._spellMaking);
       k.install(new ProvisionsFeature({ inventory: game.inventorySystem, quiver: game.projectileSystem, spells: game.spellSystem,
         alchemy: game._crafting.alchemy, enchanting: game._crafting.enchanting, diseases: game.diseaseSystem }));
-      k.install(new SpellEffectsFeature({ get effects() { return game.activeEffectsSystem; }, get stealth() { return game.stealthSystem; }, get swim() { return game.swimSystem; }, alchemy: game._crafting.alchemy }));
+      k.install(new SpellEffectsFeature({ get effects() { return game.activeEffectsSystem; }, get stealth() { return game.stealthSystem; }, get swim() { return game.swimSystem; }, get player() { return game.player; }, alchemy: game._crafting.alchemy }));
       k.services.provide(LawKey, {
         get crime() { return game.crimeSystem; },
         get persuasion() { return game.persuasionSystem; },

@@ -21,6 +21,7 @@ const EFFECT_META: Record<ActiveEffectType, EffectMeta> = {
   shock_damage:     { icon: "⚡",  colorKey: "harm"    },
   silence:          { icon: "🔇",  colorKey: "harm"    },
   burden:           { icon: "⚖",   colorKey: "harm"    },
+  fortify_speed:    { icon: "»",   colorKey: "fortify" },
 };
 
 // ── Helper ─────────────────────────────────────────────────────────────────────

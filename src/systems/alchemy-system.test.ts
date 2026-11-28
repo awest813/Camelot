@@ -146,14 +146,18 @@ describe("AlchemySystem", () => {
       expect(alchemy.getIngredientCount("comfrey_root")).toBe(2);
     });
 
-    it("reveals all effects of used ingredients on success", () => {
+    it("reveals only the effects the ingredients shared; a failed brew teaches nothing", () => {
+      // plantain: [restore_health, restore_stamina, damage_magicka, fortify_strength]
+      // comfrey:  [restore_health, restore_stamina, resist_fire, fortify_endurance]
       alchemy.addIngredient("plantain_leaves", 1);
       alchemy.addIngredient("comfrey_root", 1);
       alchemy.craftPotion(["plantain_leaves", "comfrey_root"]);
-      for (let i = 0; i < 4; i++) {
-        expect(alchemy.hasDiscoveredEffect("plantain_leaves", i)).toBe(true);
-        expect(alchemy.hasDiscoveredEffect("comfrey_root", i)).toBe(true);
-      }
+      expect([0, 1, 2, 3].map((i) => alchemy.hasDiscoveredEffect("plantain_leaves", i))).toEqual([true, true, false, false]);
+      expect([0, 1, 2, 3].map((i) => alchemy.hasDiscoveredEffect("comfrey_root", i))).toEqual([true, true, false, false]);
+      alchemy.addIngredient("henbane", 1);
+      alchemy.addIngredient("vervain", 1);
+      alchemy.craftPotion(["henbane", "vervain"]);
+      expect([0, 1, 2, 3].some((i) => alchemy.hasDiscoveredEffect("henbane", i))).toBe(false);
     });
 
     it("returns null and shows notification when no shared effects", () => {

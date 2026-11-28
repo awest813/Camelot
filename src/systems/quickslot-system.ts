@@ -206,8 +206,10 @@ export class QuickSlotSystem {
     label: string,
     item: Item,
   ): void {
-    const amount = item.stats?.[statKey];
-    if (typeof amount !== "number" || amount <= 0) return;
+    const raw = item.stats?.[statKey];
+    if (typeof raw !== "number" || raw <= 0) return;
+    // Healing perks (Healer, Potency, …) strengthen healing draughts too.
+    const amount = playerStat === "health" ? Math.round(raw * (this._player.perkHealingMultiplier ?? 1)) : raw;
     const current = this._player[playerStat];
     const max     = this._player[playerMax];
     const restored = Math.min(amount, max - current);

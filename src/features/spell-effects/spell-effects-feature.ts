@@ -15,7 +15,9 @@ import type { ActiveEffect } from "../../systems/active-effects-system";
 import { declareStateless } from "../services";
 
 export interface SpellEffectsDeps {
-  effects: { addEffect(effect: Omit<ActiveEffect, "totalDuration">): void };
+  effects: { addEffect(effect: Omit<ActiveEffect, "totalDuration">): void; totalMagnitude(type: ActiveEffect["effectType"]): number };
+  /** Fortify Speed's haste lands here (1 = none), each frame. */
+  player: { hasteMultiplier: number };
   stealth: { unseenSeconds: number };
   swim: { waterBreathingSeconds: number };
   /** Crafted potions' lasting effects go through here too. */
@@ -32,10 +34,11 @@ export class SpellEffectsFeature implements Feature {
     let n = 0;
     const d0 = this._d;
     d0.alchemy.effects = {
-      timed: (effectType, magnitude, duration, name) => d0.effects.addEffect({ id: `potion_${effectType}_${++n}`, name, effectType, magnitude, duration }),
+      timed: (effectType, magnitude, duration, name) => d0.effects.addEffect({ id: `potion_${effectType}_${Math.sign(magnitude)}`, name, effectType, magnitude, duration }),
       unseen: (seconds) => { d0.stealth.unseenSeconds = Math.max(d0.stealth.unseenSeconds, seconds); },
     };
-    ctx.scope.add(() => { d0.alchemy.effects = null; });
+    ctx.scope.add(() => { d0.alchemy.effects = null; d0.player.hasteMultiplier = 1; });
+    ctx.system({ id: "spell-effects.haste", phase: "sim", update: () => { d0.player.hasteMultiplier = 1 + Math.min(50, Math.max(0, d0.effects.totalMagnitude("fortify_speed"))) / 100; } });
     ctx.on("spell:cast", ({ spellId, spellName, effect, magnitude = 0, duration = 0 }) => {
       if (!effect || duration <= 0) return;
       const d = this._d;

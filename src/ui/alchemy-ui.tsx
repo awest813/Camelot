@@ -28,7 +28,7 @@ export function AlchemyPanel(p: AlchemyPanelProps) {
   const potions = p.system.craftedPotions;
   const names = p.selected.map((id) => p.system.getIngredientDef(id)?.name ?? id).join(" + ");
   const status = p.selected.length === 0
-    ? { text: "Select 2–4 ingredients to brew; taste one to learn its first effect (brewing reveals them all)", tone: "" }
+    ? { text: "Select 2–4 ingredients to brew; taste one to learn its first effect (a brew reveals the effects that matched)", tone: "" }
     : p.selected.length < 2
       ? { text: `Selected: ${names}  (one more to brew, or taste it)`, tone: "craft-panel__status--warn" }
       : { text: `Selected: ${names}`, tone: "craft-panel__status--ok" };

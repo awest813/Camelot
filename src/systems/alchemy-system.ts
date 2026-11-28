@@ -453,20 +453,16 @@ export class AlchemySystem {
 
     if (sharedEffects.length === 0) {
       this._ui.showNotification("No matching effects — potion failed.", 2000);
-      // Still consume ingredients and reveal effects (you learn from failure)
-      for (const id of ingredientIds) {
-        this.removeIngredient(id, 1);
-        const def = this._ingredientDefs.get(id)!;
-        for (let i = 0; i < def.effects.length; i++) this._discover(id, i);
-      }
+      // The ingredients are spent; nothing matched, so nothing is learned.
+      for (const id of ingredientIds) this.removeIngredient(id, 1);
       return null;
     }
 
-    // Consume ingredients and reveal all effects
+    // Consume the ingredients; the effects that matched show themselves.
     for (const id of ingredientIds) {
       this.removeIngredient(id, 1);
       const def = this._ingredientDefs.get(id)!;
-      for (let i = 0; i < def.effects.length; i++) this._discover(id, i);
+      for (let i = 0; i < def.effects.length; i++) if (sharedEffects.includes(def.effects[i])) this._discover(id, i);
     }
 
     // Compute skill bonus (0–100 → 0.5×–2.0× multiplier)
@@ -557,7 +553,7 @@ export class AlchemySystem {
    * permanent bonuses.
    */
   public effects: {
-    timed(kind: "fortify_strength" | "fortify_health" | "fortify_magicka" | "resist_damage" | "burden" | "silence", magnitude: number, seconds: number, name: string): void;
+    timed(kind: "fortify_strength" | "fortify_health" | "fortify_magicka" | "resist_damage" | "burden" | "silence" | "fortify_speed", magnitude: number, seconds: number, name: string): void;
     unseen(seconds: number): void;
   } | null = null;
 
@@ -582,13 +578,15 @@ export class AlchemySystem {
           fx.timed("resist_damage", -Math.round(magnitude / 2), secs, "Weakness"); return `Harm taken +${Math.round(magnitude / 2)}% (${secs}s)`;
         case "silence": fx.timed("silence", 1, secs, "Silenced"); return `Silenced: no spells (${secs}s)`;
         case "invisibility": fx.unseen(secs); return `Unseen (${secs}s)`;
+        case "fortify_speed": fx.timed("fortify_speed", magnitude, secs, "Fleetness"); return `+${Math.min(50, magnitude)}% speed (${secs}s)`;
         default: break;
       }
     }
     switch (effectId) {
       case "restore_health": {
-        const actual = Math.min(magnitude, this._player.maxHealth - this._player.health);
-        this._player.health = Math.min(this._player.maxHealth, this._player.health + magnitude);
+        const heal = Math.round(magnitude * (this._player.perkHealingMultiplier ?? 1)); // Healer, Potency, …
+        const actual = Math.min(heal, this._player.maxHealth - this._player.health);
+        this._player.health = Math.min(this._player.maxHealth, this._player.health + heal);
         return `+${actual} HP`;
       }
       case "restore_magicka": {

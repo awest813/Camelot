@@ -160,6 +160,15 @@ describe("QuickSlotSystem", () => {
       expect(player.health).toBe(90); // 40 + 50
     });
 
+    it("healing perks strengthen a healing draught", () => {
+      const player = makePlayer(10);
+      (player as unknown as { perkHealingMultiplier: number }).perkHealingMultiplier = 1.2;
+      const sys    = new QuickSlotSystem(makeInventory([makeHealPotion()]), player, makeUI());
+      sys.bindSlot("7", "potion_hp_01");
+      sys.useSlot("7");
+      expect(player.health).toBe(70); // 10 + 50 × 1.2
+    });
+
     it("does not overheal past maxHealth", () => {
       const player = makePlayer(80);
       const inv    = makeInventory([makeHealPotion()]);
