@@ -156,11 +156,12 @@ describe("CraftingUI", () => {
   // ── update() ─────────────────────────────────────────────────────────────────
 
   describe("update()", () => {
-    it("renders a tab for each category including All", () => {
+    it("renders All and a tab for each category that has recipes", () => {
       ui.show();
       ui.update(sys, FULL_MATS, 15);
-      const tabs = document.querySelectorAll(".crafting-ui__tab");
-      expect(tabs.length).toBe(5); // All, Weapon, Armor, Jewelry, Misc
+      const tabs = Array.from(document.querySelectorAll<HTMLElement>(".crafting-ui__tab")).map((t) => t.dataset.category);
+      expect(tabs[0]).toBe("all");
+      for (const key of tabs.slice(1)) expect(sys.getRecipesByCategory(key as never).length, key).toBeGreaterThan(0);
     });
 
     it("marks the All tab as active by default", () => {
@@ -640,14 +641,26 @@ describe("CraftingUI — detail pane: quality, station, tier", () => {
     expect(qualityEl?.textContent).toContain("Exquisite");
   });
 
+  it("quality preview counts the Master Craftsman bonus, and is left off ingots and hammers", () => {
+    ui.show();
+    ui.qualityBonus = 50;
+    ui.update(sys, MATS, 25); // 25 + 50 → surplus 50 → exquisite
+    selectRecipe("forge_sword");
+    expect(document.querySelector(".crafting-ui__detail-quality")?.textContent).toContain("Exquisite");
+    sys.addRecipe({ ...stationedRecipe, id: "smelt", label: "Smelt", category: "misc", outputItemId: "steel_ingot", outputItemName: "Steel Ingot" });
+    ui.update(sys, MATS, 25);
+    selectRecipe("smelt");
+    expect(document.querySelector(".crafting-ui__detail-quality")).toBeNull();
+  });
+
   it("shows required station in the detail pane", () => {
     ui.show();
     ui.update(sys, MATS, 25);
     selectRecipe("forge_sword");
     const stationEl = document.querySelector(".crafting-ui__detail-station");
     expect(stationEl).not.toBeNull();
-    expect(stationEl?.textContent).toContain("Forge");
-    expect(stationEl?.textContent).toContain("no bench");
+    expect(stationEl?.textContent).toContain("forge");
+    expect(stationEl?.textContent).toContain("aren't at one");
     expect(stationEl?.classList.contains("station-missing")).toBe(true);
     expect(stationEl?.getAttribute("data-station-id")).toBe("forge");
   });

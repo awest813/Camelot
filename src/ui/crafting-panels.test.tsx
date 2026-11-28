@@ -77,12 +77,12 @@ describe("EnchantingUI (Preact)", () => {
     panel.onEnchant = (i, e, g) => done.push([i, e, g]);
     panel.toggle(true);
 
-    expect(status()).toBe("Select an: item, effect, spirit vessel");
+    expect(status()).toBe("Choose an item, an effect and a spirit vessel.");
     const allEffects = rows("Effects").length;
     rows("Items")[0].click();
     expect(rows("Effects").length, "only what a weapon can take").toBeLessThan(allEffects);
     rows("Effects")[0].click();
-    expect(status()).toBe("Select a: spirit vessel");
+    expect(status()).toBe("Choose a spirit vessel.");
     expect(button("Enchant").disabled).toBe(true);
     rows("Spirit vessels")[0].click();
     expect(status()).toMatch(/Iron Sword — .* \+\d+$/);
@@ -90,6 +90,6 @@ describe("EnchantingUI (Preact)", () => {
     expect(done).toHaveLength(1);
     expect(done[0][0]).toBe("sword");
     expect(done[0][2]).toBe("clay");
-    expect(status(), "starts over").toBe("Select an: item, effect, spirit vessel");
+    expect(status(), "starts over").toBe("Choose an item, an effect and a spirit vessel.");
   });
 });

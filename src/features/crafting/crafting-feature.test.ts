@@ -90,6 +90,25 @@ describe("CraftingFeature (headless, through the kernel)", () => {
     t.k.uninstall("crafting");
   });
 
+  it("a smith a few steps from their forge lends it; one far from any forge can't", async () => {
+    const t = setup();
+    t.c.forges.add("forge_a", 0, 0, "0,0");
+    t.moveTo(20, 0); // out of reach of the anvil, but in sight of it
+    t.k.events.emit("dialogue:action", { eventId: "smithing:open", npcName: "Smith" });
+    t.k.events.emit("dialogue:closed", {});
+    await loaded(t);
+    expect(t.c.forgePanel.isVisible).toBe(true);
+    expect(t.notes.some((n) => /No forge nearby/.test(n)), "the smith's forge counts").toBe(false);
+    t.c.toggleSmithing();
+
+    t.moveTo(200, 0);
+    t.k.events.emit("dialogue:action", { eventId: "smithing:open", npcName: "Smith" });
+    t.k.events.emit("dialogue:closed", {});
+    await loaded(t);
+    expect(t.notes.at(-1)).toMatch(/No forge nearby/);
+    t.k.uninstall("crafting");
+  });
+
   it("L and B toggle their panels (loaded on first use); blocked gameplay opens nothing", async () => {
     const t = setup();
     expect(t.c.alchemyPanel.current, "not loaded at start").toBeNull();

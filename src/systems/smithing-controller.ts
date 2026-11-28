@@ -470,7 +470,14 @@ export class SmithingController {
     if (item.id !== REPAIR_HAMMER_ID) return false;
     const target = this._mostWornEquipped();
     if (!target) {
-      this._deps.notify("Your equipped gear is in good repair.", 2000);
+      // A hammer mends what you wear; say so if something in the pack is worn.
+      const packed = this._deps.inventory.items.find((i) => {
+        const c = i.instanceId ? this.condition.getCondition(i.instanceId) : undefined;
+        return c !== undefined && c < MAX_CONDITION;
+      });
+      this._deps.notify(packed
+        ? `What you wear is in good repair. A hammer mends worn gear: put on the ${packed.name} to mend it.`
+        : "Your equipped gear is in good repair.", packed ? 3200 : 2000);
       return true;
     }
     const key = this._ensureTracked(target);

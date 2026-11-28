@@ -23,8 +23,9 @@ const NONE: Selection = { itemId: null, effectId: null, gem: null, category: nul
 /** The status line: what is still missing, or what the enchantment will be. */
 export function enchantStatus(system: EnchantingSystem, s: Selection): { text: string; ready: boolean } {
   if (!s.itemId || !s.effectId || !s.gem) {
-    const missing = [!s.itemId && "item", !s.effectId && "effect", !s.gem && "spirit vessel"].filter(Boolean);
-    return { text: `Select a${missing.length === 3 ? "n" : ""}: ${missing.join(", ")}`, ready: false };
+    const missing = [!s.itemId && "an item", !s.effectId && "an effect", !s.gem && "a spirit vessel"].filter(Boolean) as string[];
+    const list = missing.length > 1 ? `${missing.slice(0, -1).join(", ")} and ${missing.at(-1)}` : missing[0];
+    return { text: `Choose ${list}.`, ready: false };
   }
   const item = system.getEnchantableItems().find((i) => i.id === s.itemId);
   const eff = system.getEffectDefinitions().find((e) => e.id === s.effectId);
@@ -53,11 +54,12 @@ export function EnchantingPanel(p: EnchantingPanelProps) {
   const status = enchantStatus(p.system, s);
   return (
     <ModalDialog id="enchanting-title" title="Enchanting — Arcane Altar" className="craft-panel enchanting-panel" panelClassName="craft-panel__panel" onClose={p.onClose}>
-      <p class="craft-panel__subtitle">Enchanting Skill: {p.system.enchantingSkill}</p>
+      <p class="craft-panel__subtitle">Enchanting practice: {p.system.enchantingSkill} (grows with each enchantment)</p>
       <div class="craft-panel__columns craft-panel__columns--three">
         <section class="craft-panel__section" aria-label="Items">
           <h3 class="craft-panel__section-title">Items</h3>
-          {items.length === 0 && <p class="craft-panel__empty">No enchantable items</p>}
+          {items.length === 0 && <p class="craft-panel__empty">No plain weapons or armour in your pack</p>}
+          <p class="craft-panel__hint">Worn gear can't be enchanted: take it off first.</p>
           {items.map((item) => {
             const cat = getItemEnchantmentCategory(item.slot, item.stats) ?? "item";
             return (

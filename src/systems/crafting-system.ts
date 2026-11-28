@@ -286,6 +286,9 @@ export interface CraftingSystemState {
  * ```
  */
 export class CraftingSystem {
+  /** The skill recipes go by, as the player knows it (in refusals). */
+  public skillLabel = "Smithing";
+
   private _recipes: Map<string, CraftingRecord> = new Map();
   private _discovered: Set<string> = new Set();
 
@@ -670,7 +673,7 @@ export class CraftingSystem {
       return {
         success: false,
         reason: "skill_too_low",
-        message: `Requires skill level ${requiredSkill}; current level is ${skill}.`,
+        message: `Requires ${this.skillLabel} ${requiredSkill} (yours: ${skill}).`,
       };
     }
 

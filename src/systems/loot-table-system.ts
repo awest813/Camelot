@@ -390,7 +390,7 @@ export const STARTER_LOOT_TABLES: LootTable[] = [
     rolls: 4,
     entries: [
       { itemId: "gold_coins",      itemName: "Gold Coins",      weight: 30, minQuantity: 20, maxQuantity: 100, itemTemplate: { stackable: true, weight: 0.1, stats: { value: 1 } } },
-      { itemId: "steel_sword",     itemName: "Steel Sword",     weight: 15,                   itemTemplate: { stackable: false, weight: 4.0, slot: "mainHand", stats: { damage: 18, value: 200 } } },
+      { itemId: "steel_sword",     itemName: "Steel Sword",     weight: 15,                   itemTemplate: { stackable: false, weight: 4.0, slot: "mainHand", stats: { damage: 16, value: 220 } } },
       { itemId: "steel_shield",    itemName: "Steel Shield",    weight: 12,                   itemTemplate: { stackable: false, weight: 6.0, slot: "offHand",  stats: { armor: 10, value: 160 } } },
       { itemId: "chainmail_armor", itemName: "Chainmail Armor", weight: 12,                   itemTemplate: { stackable: false, weight: 10,  slot: "chest",    stats: { armor: 10, value: 150 } } },
       { itemId: "magic_scroll",    itemName: "Magic Scroll",    weight: 8,  maxQuantity: 2,   itemTemplate: { stackable: true, weight: 0.2, stats: { value: 75 } } },
@@ -430,7 +430,7 @@ export const STARTER_LOOT_TABLES: LootTable[] = [
       // Sub-table for extra consumables
       {                             weight: 10, subTableId: "common_loot" },
       // Low-level players get standard dungeon gear
-      { itemId: "steel_sword",      itemName: "Steel Sword",      weight: 20, condition: { maxLevel: 4 },  itemTemplate: { stackable: false, weight: 4.0, slot: "mainHand", stats: { damage: 18, value: 200 } } },
+      { itemId: "steel_sword",      itemName: "Steel Sword",      weight: 20, condition: { maxLevel: 4 },  itemTemplate: { stackable: false, weight: 4.0, slot: "mainHand", stats: { damage: 16, value: 220 } } },
     ],
   },
   {

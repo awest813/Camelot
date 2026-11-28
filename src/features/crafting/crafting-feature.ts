@@ -68,6 +68,9 @@ export interface CraftingService {
 
 export const CraftingKey = createServiceKey<CraftingService>("crafting");
 
+/** How far from their forge a smith will still lend it (they walk you over). */
+const LENT_FORGE_REACH = 30;
+
 export class CraftingFeature implements Feature {
   public readonly id = "crafting";
   public readonly alchemy: AlchemySystem;
@@ -102,6 +105,9 @@ export class CraftingFeature implements Feature {
   /** Which worn piece takes the wear (seeded, so replays match). */
   private _rng: Rng | null = null;
   private _forgeAfterTalk = false;
+  /** A smith lent their forge (asked in conversation, not far from it): counts as at it. */
+  private _lentForge = false;
+  private readonly _player: Player;
 
   /** Potency follows the Alchemy skill (trainer lessons count); an older save's higher practice is kept until the skill passes it. */
   private _syncAlchemySkill(): void {
@@ -110,6 +116,7 @@ export class CraftingFeature implements Feature {
   }
 
   constructor(deps: CraftingDeps) {
+    this._player = deps.player;
     this.alchemy = new AlchemySystem(deps.player, deps.ui);
     this.enchanting = new EnchantingSystem(deps.player, deps.inventory, deps.equipment, deps.ui);
     this.smithing = new SmithingController(this.recipes, this.conditions, {
@@ -186,7 +193,7 @@ export class CraftingFeature implements Feature {
           if (this.smithing.craft(recipeId, this._station()).success) feedback().markDirty();
           this._refreshForge();
         };
-        p.onClose = () => modal().restoreGameplay();
+        p.onClose = () => { this._lentForge = false; modal().restoreGameplay(); };
       },
     };
     if (this.alchemyPanel.current) this._wire.alchemy(this.alchemyPanel.current);
@@ -217,10 +224,12 @@ export class CraftingFeature implements Feature {
     const toggleSmithing = () => {
       if (this.forgePanel.isVisible) {
         this.forgePanel.close();
+        this._lentForge = false;
         modal().restoreGameplay();
         return;
       }
       if (!canAct()) return;
+      this._lentForge = false; // opened on your own: only a forge in reach counts
       this._openForge();
     };
 
@@ -246,6 +255,9 @@ export class CraftingFeature implements Feature {
     ctx.on("dialogue:closed", () => {
       if (!this._forgeAfterTalk) return;
       this._forgeAfterTalk = false;
+      // The smith's own forge, though the talk wandered a few steps from it.
+      const p = this._s?.get(PlayerKey).position();
+      this._lentForge = !!p && this.forges.nearestDistance(p.x, p.z) <= LENT_FORGE_REACH;
       this._openForge();
     });
     ctx.on("chunk:unloaded", ({ chunkKey }) => this.forges.removeGroup(chunkKey));
@@ -266,6 +278,7 @@ export class CraftingFeature implements Feature {
 
   /** "forge" when the player stands by one; otherwise field smithing. */
   private _station(): CraftingStationId | undefined {
+    if (this._lentForge) return "forge";
     const p = this._s?.get(PlayerKey).position();
     return p ? this.forges.stationAt(p.x, p.z) : undefined;
   }
@@ -287,6 +300,7 @@ export class CraftingFeature implements Feature {
   private _refreshForge(): void {
     const panel = this.forgePanel.current;
     if (!panel?.isVisible) return;
+    panel.qualityBonus = this._player.perkSmithingQualityBonus ?? 0;
     panel.update(
       this.recipes,
       this.smithing.getMaterials(),

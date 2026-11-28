@@ -104,6 +104,10 @@ export class CraftingUI {
   private _lastRecipes:    CraftingRecipe[]    = [];
   /** Cached materials from the last `update()` call. */
   private _lastMaterials:  MaterialInventory   = {};
+  /** The skill the recipes go by, as the player knows it. */
+  public skillLabel = "Smithing";
+  /** Extra levels the forge counts when judging quality (the Master Craftsman perk). */
+  public qualityBonus = 0;
   /** Cached skill level from the last `update()` call. */
   private _lastSkill:      number              = 0;
   /** Active crafting station from the last `update()` call, if any. */
@@ -299,6 +303,8 @@ export class CraftingUI {
 
     for (const tab of CATEGORY_TABS) {
       const isActive = tab.key === this._activeFilter;
+      // A tab with nothing to make in it is left out.
+      if (!isActive && tab.key !== "all" && this._lastSystem && this._lastSystem.getRecipesByCategory(tab.key).length === 0) continue;
       const btn = document.createElement("button");
       btn.className = "crafting-ui__tab" + (isActive ? " is-active" : "");
       btn.type = "button";
@@ -450,16 +456,19 @@ export class CraftingUI {
       skillEl.className =
         "crafting-ui__detail-skill" +
         (skill >= requiredSkill ? " skill-met" : " skill-missing");
-      skillEl.textContent = `Required skill: ${requiredSkill} (yours: ${skill})`;
+      skillEl.textContent = `Requires ${this.skillLabel} ${requiredSkill} (yours: ${skill})`;
       this._detailEl.appendChild(skillEl);
     }
 
-    // Quality preview
-    const quality = computeItemQuality(skill, requiredSkill);
-    const qualityEl = document.createElement("p");
-    qualityEl.className = "crafting-ui__detail-quality";
-    qualityEl.textContent = `Expected quality: ${ITEM_QUALITY_LABELS[quality]}`;
-    this._detailEl.appendChild(qualityEl);
+    // Quality preview: for gear only (ingots and hammers have none), judged
+    // as the forge judges it (Master Craftsman counts).
+    if (recipe.category !== "misc") {
+      const quality = computeItemQuality(skill + this.qualityBonus, requiredSkill);
+      const qualityEl = document.createElement("p");
+      qualityEl.className = "crafting-ui__detail-quality";
+      qualityEl.textContent = `Expected quality: ${ITEM_QUALITY_LABELS[quality]}`;
+      this._detailEl.appendChild(qualityEl);
+    }
 
     // Required station
     if (recipe.stationId) {
@@ -472,10 +481,10 @@ export class CraftingUI {
       if (atBench) {
         stationEl.textContent = `Station: ${needLabel}`;
       } else if (stationId === undefined) {
-        stationEl.textContent = `Requires: ${needLabel} (no bench selected)`;
+        stationEl.textContent = `Needs a ${needLabel.toLowerCase()}: you aren't at one`;
       } else {
         stationEl.textContent =
-          `Requires: ${needLabel} (at ${CRAFTING_STATION_LABELS[stationId]})`;
+          `Needs a ${needLabel.toLowerCase()} (you're at a ${CRAFTING_STATION_LABELS[stationId].toLowerCase()})`;
       }
       this._detailEl.appendChild(stationEl);
     }

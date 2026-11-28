@@ -5535,6 +5535,13 @@ body.is-in-dialogue .quickslot-hud {
   font-size: 12px;
 }
 
+.craft-panel__hint {
+  margin: 2px 0 6px;
+  color: var(--panel-dim);
+  font-size: 11px;
+  font-style: italic;
+}
+
 .craft-panel__row {
   display: flex;
   align-items: center;
