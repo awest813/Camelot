@@ -713,6 +713,8 @@ export class SaveSystem {
     this._player.perkBlockCostMultiplier = 1.0;
     this._player.perkUnbreakableGuard = false;
     this._player.perkPersuasionBonus = 0;
+    this._player.perkSkillDamage = {};
+    this._player.perkSkillCrit = {};
 
     // Restore inventory
     this._inventory.items = data.inventory;

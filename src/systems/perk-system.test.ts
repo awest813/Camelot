@@ -20,6 +20,8 @@ function makePlayer() {
     perkPowerAttackStaminaMultiplier: 1.0,
     perkSneakAttackMultiplier: 1.0,
     perkHealingMultiplier: 1.0,
+    perkSkillDamage: {},
+    perkSkillCrit: {},
   } as any;
 }
 
@@ -127,7 +129,7 @@ describe("PerkSystem — unlock", () => {
     sys.addPerkPoints(1);
     const ok = sys.unlock("blade_finesse");
     expect(ok).toBe(false);
-    expect(player.critChance).toBe(0);
+    expect(player.perkSkillCrit.blade ?? 0).toBe(0);
     expect(sys.perkPoints).toBe(1); // points not consumed
   });
 
@@ -137,7 +139,7 @@ describe("PerkSystem — unlock", () => {
     sys.addPerkPoints(1);
     const ok = sys.unlock("blade_finesse");
     expect(ok).toBe(true);
-    expect(player.critChance).toBeCloseTo(0.05);
+    expect(player.perkSkillCrit.blade ?? 0).toBeCloseTo(0.05);
     expect(sys.perkPoints).toBe(0);
   });
 
@@ -244,11 +246,11 @@ describe("PerkSystem — save and restore", () => {
       unlockedPerkIds: ["blade_finesse", "blade_adept"],
     };
     // Simulate the save-system resetting perk fields before restore
-    player.critChance = 0;
-    player.bonusDamage = 0;
+    player.perkSkillCrit = {};
+    player.perkSkillDamage = {};
     sys.restoreFromSave(state);
-    expect(player.critChance).toBeCloseTo(0.05);
-    expect(player.bonusDamage).toBe(5);
+    expect(player.perkSkillCrit.blade ?? 0).toBeCloseTo(0.05);
+    expect(player.perkSkillDamage.blade).toBe(5);
     expect(sys.perkPoints).toBe(2);
     expect(sys.hasPerk("blade_finesse")).toBe(true);
     expect(sys.hasPerk("blade_adept")).toBe(true);
@@ -259,14 +261,14 @@ describe("PerkSystem — save and restore", () => {
     const sys = new PerkSystem(player, makeSkillSystem({ blade: 25 }));
     const state = { perkPoints: 0, unlockedPerkIds: ["blade_finesse"] };
 
-    player.critChance = 0;
+    player.perkSkillCrit = {};
     sys.restoreFromSave(state);
-    expect(player.critChance).toBeCloseTo(0.05);
+    expect(player.perkSkillCrit.blade ?? 0).toBeCloseTo(0.05);
 
     // Reset as save-system would before a second load
-    player.critChance = 0;
+    player.perkSkillCrit = {};
     sys.restoreFromSave(state);
-    expect(player.critChance).toBeCloseTo(0.05); // not doubled
+    expect(player.perkSkillCrit.blade ?? 0).toBeCloseTo(0.05); // not doubled
   });
 
   it("restoreFromSave with empty state clears unlocked perks", () => {
@@ -276,10 +278,10 @@ describe("PerkSystem — save and restore", () => {
     sys.unlock("blade_finesse");
     expect(sys.hasPerk("blade_finesse")).toBe(true);
 
-    player.critChance = 0;
+    player.perkSkillCrit = {};
     sys.restoreFromSave({ perkPoints: 0, unlockedPerkIds: [] });
     expect(sys.hasPerk("blade_finesse")).toBe(false);
-    expect(player.critChance).toBe(0);
+    expect(player.perkSkillCrit.blade ?? 0).toBe(0);
   });
 
   it("restoreFromSave handles invalid data gracefully", () => {
@@ -305,5 +307,16 @@ describe("PerkSystem — Block and Persuasion perks work on their own skill", ()
     const p = { perkPersuasionBonus: 0 } as Record<string, number>;
     for (const perk of PERK_DEFINITIONS.filter((x) => x.skillId === "speechcraft")) perk.apply(p as never);
     expect(p.perkPersuasionBonus).toBe(30);
+  });
+});
+
+describe("PerkSystem — weapon perks belong to their weapon", () => {
+  it("Maces perks strengthen maces only; Archery's strengthen the bow only", () => {
+    const p = { perkSkillDamage: {}, perkSkillCrit: {}, bonusDamage: 0, critChance: 0, maxStamina: 100, staminaRegen: 0 } as Record<string, unknown>;
+    for (const perk of PERK_DEFINITIONS.filter((x) => x.skillId === "blunt" || x.skillId === "marksman")) perk.apply(p as never);
+    expect(p.bonusDamage).toBe(0);
+    expect(p.critChance).toBe(0);
+    expect(p.perkSkillDamage).toEqual({ blunt: 20, marksman: 10 });
+    expect((p.perkSkillCrit as Record<string, number>).marksman).toBeCloseTo(0.15);
   });
 });

@@ -83,6 +83,10 @@ export class Player {
   public perkBlockCostMultiplier: number = 1.0;
   /** Immovable: heavy blows and an empty stamina bar don't break the guard. */
   public perkUnbreakableGuard: boolean = false;
+  /** Weapon-skill perks' extra damage, by the skill a weapon trains ("blade", "blunt", "marksman"). */
+  public perkSkillDamage: Record<string, number> = {};
+  /** Weapon-skill perks' extra critical chance (0–1), by the weapon's skill. */
+  public perkSkillCrit: Record<string, number> = {};
   /** Extra effective Persuasion levels (Persuasion perks): talk, haggle, barter. */
   public perkPersuasionBonus: number = 0;
 

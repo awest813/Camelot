@@ -61,19 +61,22 @@ export interface PerkSaveState {
 
 // ── Perk Definitions (40 total — 10 skills × 4 tiers) ────────────────────────
 
+/** A weapon skill's perk bonus, added to what its earlier perks gave. */
+const add = (by: Record<string, number>, skill: string, n: number): void => { by[skill] = (by[skill] ?? 0) + n; };
+
 export const PERK_DEFINITIONS: readonly PerkDefinition[] = [
   // ─── BLADE ────────────────────────────────────────────────────────────────
   {
     id: "blade_finesse", name: "Blade Finesse", skillId: "blade", requiredLevel: 25,
-    description: "Precise bladework finds weak points more reliably. +5% critical hit chance.",
+    description: "Precise bladework finds weak points more reliably. +5% critical chance with blades.",
     prerequisites: [],
-    apply: (p) => { p.critChance += 0.05; },
+    apply: (p) => { add(p.perkSkillCrit, "blade", 0.05); },
   },
   {
     id: "blade_adept", name: "Blade Adept", skillId: "blade", requiredLevel: 50,
-    description: "Expert technique increases overall cutting force. +5 melee damage.",
+    description: "Expert technique puts more force behind the edge. +5 damage with blades.",
     prerequisites: ["blade_finesse"],
-    apply: (p) => { p.bonusDamage += 5; },
+    apply: (p) => { add(p.perkSkillDamage, "blade", 5); },
   },
   {
     id: "blade_power_strikes", name: "Power Strikes", skillId: "blade", requiredLevel: 75,
@@ -83,23 +86,23 @@ export const PERK_DEFINITIONS: readonly PerkDefinition[] = [
   },
   {
     id: "blade_master", name: "Blade Master", skillId: "blade", requiredLevel: 100,
-    description: "The pinnacle of swordsmanship. +10 melee damage and +10% critical hit chance.",
+    description: "The pinnacle of swordsmanship. +10 damage and +10% critical chance with blades.",
     prerequisites: ["blade_power_strikes"],
-    apply: (p) => { p.bonusDamage += 10; p.critChance += 0.10; },
+    apply: (p) => { add(p.perkSkillDamage, "blade", 10); add(p.perkSkillCrit, "blade", 0.10); },
   },
 
   // ─── BLUNT ────────────────────────────────────────────────────────────────
   {
     id: "blunt_heavy_handed", name: "Heavy Handed", skillId: "blunt", requiredLevel: 25,
-    description: "Raw power behind each swing. +8 melee damage.",
+    description: "Raw power behind each swing. +5 damage with maces and hammers.",
     prerequisites: [],
-    apply: (p) => { p.bonusDamage += 8; },
+    apply: (p) => { add(p.perkSkillDamage, "blunt", 5); },
   },
   {
     id: "blunt_crushing_force", name: "Crushing Force", skillId: "blunt", requiredLevel: 50,
-    description: "Shattering impacts. +10 melee damage.",
+    description: "Shattering impacts. +5 more damage with maces and hammers.",
     prerequisites: ["blunt_heavy_handed"],
-    apply: (p) => { p.bonusDamage += 10; },
+    apply: (p) => { add(p.perkSkillDamage, "blunt", 5); },
   },
   {
     id: "blunt_tower_of_strength", name: "Tower of Strength", skillId: "blunt", requiredLevel: 75,
@@ -109,9 +112,9 @@ export const PERK_DEFINITIONS: readonly PerkDefinition[] = [
   },
   {
     id: "blunt_unstoppable", name: "Unstoppable", skillId: "blunt", requiredLevel: 100,
-    description: "Legendary crushing force. +15 melee damage.",
+    description: "Legendary crushing force. +10 more damage with maces and hammers.",
     prerequisites: ["blunt_tower_of_strength"],
-    apply: (p) => { p.bonusDamage += 15; },
+    apply: (p) => { add(p.perkSkillDamage, "blunt", 10); },
   },
 
   // ─── BLOCK ────────────────────────────────────────────────────────────────
@@ -195,9 +198,9 @@ export const PERK_DEFINITIONS: readonly PerkDefinition[] = [
   // ─── MARKSMAN ─────────────────────────────────────────────────────────────
   {
     id: "marksman_steady_aim", name: "Steady Aim", skillId: "marksman", requiredLevel: 25,
-    description: "Still nerves allow for more precise shots. +4% critical hit chance.",
+    description: "Still nerves allow for more precise shots. +4% critical chance with a bow.",
     prerequisites: [],
-    apply: (p) => { p.critChance += 0.04; },
+    apply: (p) => { add(p.perkSkillCrit, "marksman", 0.04); },
   },
   {
     id: "marksman_quick_draw", name: "Quick Draw", skillId: "marksman", requiredLevel: 50,
@@ -207,15 +210,15 @@ export const PERK_DEFINITIONS: readonly PerkDefinition[] = [
   },
   {
     id: "marksman_bullseye", name: "Bullseye", skillId: "marksman", requiredLevel: 75,
-    description: "You reliably find vital spots. +6% critical hit chance.",
+    description: "You reliably find vital spots. +6% critical chance with a bow.",
     prerequisites: ["marksman_quick_draw"],
-    apply: (p) => { p.critChance += 0.06; },
+    apply: (p) => { add(p.perkSkillCrit, "marksman", 0.06); },
   },
   {
     id: "marksman_legendary_shot", name: "Legendary Shot", skillId: "marksman", requiredLevel: 100,
-    description: "The apex of ranged combat. +10 damage and +5% critical hit chance.",
+    description: "The apex of ranged combat. +10 damage and +5% critical chance with a bow.",
     prerequisites: ["marksman_bullseye"],
-    apply: (p) => { p.bonusDamage += 10; p.critChance += 0.05; },
+    apply: (p) => { add(p.perkSkillDamage, "marksman", 10); add(p.perkSkillCrit, "marksman", 0.05); },
   },
 
   // ─── SNEAK ────────────────────────────────────────────────────────────────

@@ -864,7 +864,7 @@ export class CombatSystem {
 
       // Critical hit: combine base player critChance with weapon's bonus.
       const baseCritChance = this.player.critChance ?? 0;
-      const effectiveCritChance = baseCritChance + weaponProfile.critChanceBonus;
+      const effectiveCritChance = baseCritChance + weaponProfile.critChanceBonus + (this.player.perkSkillCrit?.[weaponProfile.skillId] ?? 0);
       const isCrit = effectiveCritChance > 0 && this.random() < effectiveCritChance;
       const critMultiplier = isCrit ? CRIT_DAMAGE_MULTIPLIER : 1.0;
 
@@ -881,7 +881,7 @@ export class CombatSystem {
       const rawMeleeDmg = Math.max(
         1,
         Math.round(
-          (MELEE_DAMAGE + this.player.bonusDamage - (this.player.gearDamagePenalty ?? 0) + this._strengthBonus())
+          (MELEE_DAMAGE + this.player.bonusDamage + (this.player.perkSkillDamage?.[weaponProfile.skillId] ?? 0) - (this.player.gearDamagePenalty ?? 0) + this._strengthBonus())
           * meleeProfile.damageMultiplier
           * weaponProfile.damageMultiplier
           * fatigueFactor
@@ -1054,7 +1054,7 @@ export class CombatSystem {
       const npc = this.npcs.find(n => n.mesh === hit.pickedMesh);
       if (npc && !npc.isDead) {
         const baseCritChance = this.player.critChance ?? 0;
-        const effectiveCritChance = baseCritChance + weaponProfile.critChanceBonus;
+        const effectiveCritChance = baseCritChance + weaponProfile.critChanceBonus + (this.player.perkSkillCrit?.[weaponProfile.skillId] ?? 0);
         const isCrit = effectiveCritChance > 0 && this.random() < effectiveCritChance;
         const critMultiplier = isCrit ? CRIT_DAMAGE_MULTIPLIER : 1.0;
         const sneakMult = resolveSneakAttackMultiplier(
@@ -1066,7 +1066,7 @@ export class CombatSystem {
         const rawDmg = Math.max(
           1,
           Math.round(
-            (MELEE_DAMAGE + this.player.bonusDamage - (this.player.gearDamagePenalty ?? 0) + this._strengthBonus())
+            (MELEE_DAMAGE + this.player.bonusDamage + (this.player.perkSkillDamage?.[weaponProfile.skillId] ?? 0) - (this.player.gearDamagePenalty ?? 0) + this._strengthBonus())
             * meleeProfile.damageMultiplier
             * weaponProfile.damageMultiplier
             * POWER_ATTACK_DAMAGE_MULTIPLIER

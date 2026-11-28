@@ -520,7 +520,7 @@ export class ProjectileSystem {
     aggregate.body.applyImpulse(direction.scale(launchSpeed * 0.1), mesh.position);
 
     const baseDamage = Math.max(1, Math.round(
-      (BASE_ARROW_DAMAGE + skillBonus + this._player.bonusDamage - (this._player.gearDamagePenalty ?? 0) + this._agilityRangedBonus())
+      (BASE_ARROW_DAMAGE + skillBonus + this._player.bonusDamage + (this._player.perkSkillDamage?.marksman ?? 0) - (this._player.gearDamagePenalty ?? 0) + this._agilityRangedBonus())
       * arrowProfile.damageMultiplier
       * drawFraction
       * bowProf.damageMultiplier
@@ -613,7 +613,7 @@ export class ProjectileSystem {
 
           const baseCrit =
             (this._player as unknown as { critChance?: number }).critChance ?? 0;
-          const effectiveCritChance = baseCrit + bowProf.critChanceBonus;
+          const effectiveCritChance = baseCrit + bowProf.critChanceBonus + ((this._player as unknown as { perkSkillCrit?: Record<string, number> }).perkSkillCrit?.marksman ?? 0);
           const isCrit = effectiveCritChance > 0 && this.random() < effectiveCritChance;
           if (isCrit) {
             raw = Math.round(raw * ARROW_CRIT_DAMAGE_MULTIPLIER);
