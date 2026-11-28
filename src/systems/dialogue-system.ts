@@ -231,6 +231,16 @@ export class DialogueSystem {
     }
   }
 
+  /** Move the highlight (a gamepad's D-pad). */
+  public menuMove(step: number): void {
+    if (this._isInDialogue) this._moveSelection(step < 0 ? -1 : 1);
+  }
+
+  /** Take the highlighted choice (a gamepad's A). */
+  public menuConfirm(): void {
+    if (this._isInDialogue && this._selected >= 0) this._activate(this._selected);
+  }
+
   private _installKeyHandler(): void {
     this._removeKeyHandler();
     this._keyHandler = (e: KeyboardEvent) => {

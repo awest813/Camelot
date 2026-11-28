@@ -136,7 +136,7 @@ export function wireGameplay(g: Game): void {
   // Wire decoupled input adapter after all systems are initialized
   registerModals(g);
   wireInputAdapter(g);
-  loadGamepadOnConnect(g._inputAdapter, () => g.player.camera, (pad) => { g._gamepadInput = pad; });
+  loadGamepadOnConnect(g._inputAdapter, () => g.player.camera, (pad) => { g._gamepadInput = pad; pad.menu = { active: () => g.dialogueSystem.isInDialogue, move: (d) => g.dialogueSystem.menuMove(d), confirm: () => g.dialogueSystem.menuConfirm(), back: () => g.dialogueSystem.endDialogue() }; });
 
   // Game loop logic will go here
   g.scene.onBeforeRenderObservable.add(() => {

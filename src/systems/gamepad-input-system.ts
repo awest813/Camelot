@@ -59,6 +59,12 @@ export class GamepadInputSystem {
     });
   }
 
+  /**
+   * A menu that takes the pad while open (a conversation): A chooses, B
+   * leaves, the D-pad moves the highlight, and the sticks leave the camera be.
+   */
+  public menu: { active(): boolean; move(step: number): void; confirm(): void; back(): void } | null = null;
+
   public update(dt: number): void {
     if (this._activeGamepadIndex === null) return;
 
@@ -70,8 +76,22 @@ export class GamepadInputSystem {
     }
 
     this._readAxes(pad);
+    if (this.menu?.active()) { this._processMenu(pad); return; }
     this._applyCameraLook(dt);
     this._processButtons(pad, dt);
+  }
+
+  /** The pad driving an open menu (see `menu`): each press once, on its edge. */
+  private _processMenu(pad: Gamepad): void {
+    const menu = this.menu!;
+    const now = new Set<number>();
+    for (let i = 0; i < pad.buttons.length; i++) if (pad.buttons[i].pressed) now.add(i);
+    const pressed = (b: number) => now.has(b) && !this._lastFrameButtons.has(b);
+    if (pressed(12)) menu.move(-1);
+    if (pressed(13)) menu.move(1);
+    if (pressed(0)) menu.confirm();
+    if (pressed(1)) menu.back();
+    this._lastFrameButtons = now;
   }
 
   private _readAxes(pad: Gamepad): void {
