@@ -23,7 +23,7 @@ import { MountsFeature, MountHostKey } from "../features/mounts/mounts-feature";
 import { WorldEventsFeature } from "../features/world-events/world-events-feature";
 import { NoticesFeature } from "../features/notices/notices-feature";
 import { SaveTriggersFeature } from "../features/notices/save-triggers-feature";
-import { VillageJobsFeature } from "../features/village-jobs/jobs-feature";
+import { VillageJobsFeature } from "../features/village-jobs/jobs-feature"; import { GreetingsFeature } from "../features/greetings/greetings-feature";
 import { spawnDragon } from "../world/dragon-lair"; import { placeChest } from "../world/chest"; import { GOLD_ITEM_ID } from "./player-pack";
 import { TravelHostKey } from "../features/fast-travel/fast-travel-feature";
 import { DeathFeature, DeathHostKey } from "../features/death/death-feature";
@@ -510,7 +510,7 @@ export function installGameFeatures(game: Game): void {
       });
       const mounts = new MountsFeature(game.scene); k.install(mounts);
 
-      k.install(new IndoorsFeature());
+      k.install(new IndoorsFeature()); k.install(new GreetingsFeature());
       k.install(new RoutinesFeature());
       k.install(new VillagesFeature());
       k.install(new WorldSitesFeature()); k.install(new LandmarksFeature());
