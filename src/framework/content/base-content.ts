@@ -10,18 +10,39 @@ export const frameworkBaseContent: RpgContentBundle = {
           id: "start",
           speaker: "Guard",
           text: "Halt traveler. State your business.",
+          // The first meeting sets the tone, once (standing moves once, not per talk).
           choices: [
             {
               id: "friendly_greeting",
               text: "I'm here to help the village.",
               nextNodeId: "help_offer",
-              effects: [{ type: "faction_delta", factionId: "village_guard", amount: 5 }],
+              conditions: [{ type: "flag", flag: "guard_greeted", equals: false }],
+              effects: [{ type: "faction_delta", factionId: "village_guard", amount: 5 }, { type: "set_flag", flag: "guard_greeted", value: true }],
             },
             {
               id: "threaten_guard",
               text: "Out of my way.",
               nextNodeId: "hostile_reply",
-              effects: [{ type: "faction_delta", factionId: "village_guard", amount: -10 }],
+              conditions: [{ type: "flag", flag: "guard_greeted", equals: false }],
+              effects: [{ type: "faction_delta", factionId: "village_guard", amount: -10 }, { type: "set_flag", flag: "guard_greeted", value: true }],
+            },
+            {
+              id: "ask_work",
+              text: "Any work for me?",
+              nextNodeId: "help_offer",
+              conditions: [{ type: "flag", flag: "guard_greeted", equals: true }, { type: "flag", flag: "accepted_ruin_job", equals: false }],
+            },
+            {
+              id: "ruins_status",
+              text: "About the ruins…",
+              nextNodeId: "job_reminder",
+              conditions: [{ type: "flag", flag: "accepted_ruin_job", equals: true }],
+            },
+            {
+              id: "pass",
+              text: "Just passing through.",
+              endsDialogue: true,
+              conditions: [{ type: "flag", flag: "guard_greeted", equals: true }],
             },
           ],
         },
@@ -39,7 +60,14 @@ export const frameworkBaseContent: RpgContentBundle = {
                 { type: "emit_event", eventId: "quest:talk:Guard" },
               ],
             },
+            { id: "decline_job", text: "Not now.", endsDialogue: true },
           ],
+        },
+        {
+          id: "job_reminder",
+          speaker: "Guard",
+          text: "If the sentry's still in those stones, it's still a danger. Watch yourself out there.",
+          choices: [{ id: "will_do", text: "I will.", endsDialogue: true }],
         },
         {
           id: "hostile_reply",
@@ -583,7 +611,7 @@ export const frameworkBaseContent: RpgContentBundle = {
           choices: [
             {
               id: "train",
-              text: "Train me in the Blade. (One session; gold scales with your current skill.)",
+              text: "Train me in Swordplay. (One session; gold scales with your current skill.)",
               endsDialogue: true,
               effects: [
                 { type: "emit_event", eventId: "trainer:train", payload: { trainerId: "trainer_blade_master" } },
@@ -656,7 +684,7 @@ export const frameworkBaseContent: RpgContentBundle = {
           choices: [
             {
               id: "train",
-              text: "Teach me to work metal (train Armorer).",
+              text: "Teach me to work metal (train Smithing).",
               endsDialogue: true,
               effects: [
                 { type: "emit_event", eventId: "trainer:train", payload: { trainerId: "trainer_armorer_smith" } },

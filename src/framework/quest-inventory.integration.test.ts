@@ -604,12 +604,11 @@ describe("Flag-gated dialogue choices", () => {
     ],
   };
 
-  it("flag-gated choice is unavailable when the flag is not set", () => {
+  it("flag-gated choice isn't offered when the flag is not set (the story hasn't come to it)", () => {
     const runtime = mkRuntime(flagGatedContent);
     const session = runtime.createDialogueSession("flag_dialogue");
     const node = session.getCurrentNode()!;
-    const flagChoice = node.choices.find((c) => c.id === "use_token")!;
-    expect(flagChoice.isAvailable).toBe(false);
+    expect(node.choices.find((c) => c.id === "use_token")).toBeUndefined();
   });
 
   it("flag-gated choice becomes available after a prior dialogue sets the flag", () => {
@@ -647,7 +646,7 @@ describe("Flag-gated dialogue choices", () => {
     // Before: flag not set
     const sessionBefore = rt.createDialogueSession("flag_dialogue");
     const nodeBefore = sessionBefore.getCurrentNode()!;
-    expect(nodeBefore.choices.find((c) => c.id === "use_token")!.isAvailable).toBe(false);
+    expect(nodeBefore.choices.find((c) => c.id === "use_token"), "not offered yet").toBeUndefined();
 
     // Set the flag via the token_grant dialogue
     const grantSession = rt.createDialogueSession("token_grant");
@@ -721,10 +720,10 @@ describe("Flag-gated dialogue choices", () => {
     const clearSession = rt.createDialogueSession("clear_flag_dlg");
     clearSession.choose("clear");
 
-    // Verify has_access is false (choice should be unavailable)
+    // Verify has_access is false (the choice isn't offered)
     const accessSession = rt.createDialogueSession("access_check_dlg");
     const accessNode = accessSession.getCurrentNode()!;
-    expect(accessNode.choices.find((c) => c.id === "enter")!.isAvailable).toBe(false);
+    expect(accessNode.choices.find((c) => c.id === "enter")).toBeUndefined();
   });
 });
 
@@ -1017,5 +1016,21 @@ describe("Save / restore preserves flags and faction reputation", () => {
     expect(runtime2.factionEngine.getReputation("merchants_guild")).toBe(30);
     expect(runtime2.questEngine.getQuestStatus("quest_guard_resolution")).toBe("active");
     expect(runtime2.inventoryEngine.getItemCount("magicka_potion")).toBe(3);
+  });
+});
+
+describe("the village guard's conversation moves on", () => {
+  it("the first greeting (and its standing) happens once; then work is asked, then the ruins", () => {
+    const rt = mkRuntime();
+    const ids = () => rt.createDialogueSession("guard_intro").getCurrentNode()!.choices.map((c) => c.id);
+    expect(ids()).toEqual(["friendly_greeting", "threaten_guard"]);
+    const first = rt.createDialogueSession("guard_intro");
+    first.choose("friendly_greeting");
+    first.choose("decline_job");
+    expect(ids(), "greeted: no second +5").toEqual(["ask_work", "pass"]);
+    const second = rt.createDialogueSession("guard_intro");
+    second.choose("ask_work");
+    second.choose("accept_job");
+    expect(ids(), "the job taken: not offered again").toEqual(["ruins_status", "pass"]);
   });
 });

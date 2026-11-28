@@ -214,7 +214,13 @@ export class DialogueSession {
   }
 
   private _toNodeView(node: DialogueNode): DialogueNodeView {
-    const choices: DialogueChoiceView[] = node.choices.map((choice) => {
+    // A choice the story has moved past (a flag condition failing: the kitten
+    // bought, the job taken) isn't offered at all, rather than shown locked
+    // with no reason the player can act on.  Locks the player can lift (gold,
+    // skill, standing) still show, with what they need.
+    const offered = node.choices.filter((choice) =>
+      !(choice.conditions ?? []).some((c) => c.type === "flag" && !this._evaluateCondition(c)));
+    const choices: DialogueChoiceView[] = offered.map((choice) => {
       const blockedBy = this._getBlockedByReason(choice);
       return {
         id: choice.id,
