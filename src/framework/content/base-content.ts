@@ -45,6 +45,13 @@ export const frameworkBaseContent: RpgContentBundle = {
               conditions: [{ type: "flag", flag: "accepted_ruin_job", equals: true }],
             },
             {
+              id: "drill_bow",
+              text: "Does the watch drill with the bow? Teach me. (Archery)",
+              endsDialogue: true,
+              conditions: [{ type: "flag", flag: "guard_greeted", equals: true }],
+              effects: [{ type: "emit_event", eventId: "trainer:train", payload: { trainerId: "trainer_marksman_expert" } }],
+            },
+            {
               id: "pass",
               text: "Just passing through.",
               endsDialogue: true,
@@ -207,6 +214,12 @@ export const frameworkBaseContent: RpgContentBundle = {
               effects: [{ type: "emit_event", eventId: "jobs:ask" }],
             },
             {
+              id: "learn_talk",
+              text: "You've a way with folk. Teach me how. (Persuasion)",
+              endsDialogue: true,
+              effects: [{ type: "emit_event", eventId: "trainer:train", payload: { trainerId: "trainer_speechcraft_mentor" } }],
+            },
+            {
               id: "leave",
               text: "Nothing for now.",
               endsDialogue: true,
@@ -259,6 +272,12 @@ export const frameworkBaseContent: RpgContentBundle = {
             { conditions: [{ type: "time_of_day", is: "morning" }], text: "Bit early for ale, but I won't tell. Stew's fresh. What'll you have?" },
           ],
           choices: [
+            {
+              id: "learn_quiet",
+              text: "You move between tables without a sound. Teach me. (Sneak)",
+              endsDialogue: true,
+              effects: [{ type: "emit_event", eventId: "trainer:train", payload: { trainerId: "trainer_sneak_master" } }],
+            },
             {
               id: "rest",
               text: "I need a room for the night.",
@@ -673,6 +692,19 @@ export const frameworkBaseContent: RpgContentBundle = {
               ],
             },
             {
+              id: "train_block",
+              text: "Drill my guard. (Block)",
+              endsDialogue: true,
+              effects: [{ type: "emit_event", eventId: "trainer:train", payload: { trainerId: "trainer_block_drill" } }],
+            },
+            {
+              id: "train_master",
+              text: "I've bled a little. Teach me the rest. (Swordplay, to master)",
+              endsDialogue: true,
+              conditions: [{ type: "skill_min", skillId: "blade", min: 50 }],
+              effects: [{ type: "emit_event", eventId: "trainer:train", payload: { trainerId: "trainer_grand_blade_master" } }],
+            },
+            {
               id: "cost",
               text: "What do you charge?",
               nextNodeId: "cost_reply",
@@ -687,7 +719,7 @@ export const frameworkBaseContent: RpgContentBundle = {
         {
           id: "cost_reply",
           speaker: "Blade Instructor",
-          text: "Simple: a base fee plus a little extra for each rank you already have. I can take you up to journeyman level — then you'll need a real duelist.",
+          text: "Simple: a base fee plus a little extra for each rank you already have. I'll take you to journeyman. Past that, come back when you've bled a little, and I'll teach you what I learned the hard way.",
           choices: [
             {
               id: "train",
@@ -720,6 +752,12 @@ export const frameworkBaseContent: RpgContentBundle = {
               ],
             },
             {
+              id: "train_mending",
+              text: "Teach me to mend wounds without a draught. (Mending)",
+              endsDialogue: true,
+              effects: [{ type: "emit_event", eventId: "trainer:train", payload: { trainerId: "trainer_restoration_healer" } }],
+            },
+            {
               id: "leave",
               text: "I'll practice on my own.",
               endsDialogue: true,
@@ -749,6 +787,19 @@ export const frameworkBaseContent: RpgContentBundle = {
               effects: [
                 { type: "emit_event", eventId: "trainer:train", payload: { trainerId: "trainer_armorer_smith" } },
               ],
+            },
+            {
+              id: "train_blunt",
+              text: "Teach me to swing a hammer at more than iron. (Maces)",
+              endsDialogue: true,
+              effects: [{ type: "emit_event", eventId: "trainer:train", payload: { trainerId: "trainer_blunt_smith" } }],
+            },
+            {
+              id: "train_master",
+              text: "My hands are ready for real work. (Smithing, to master)",
+              endsDialogue: true,
+              conditions: [{ type: "skill_min", skillId: "armorer", min: 50 }],
+              effects: [{ type: "emit_event", eventId: "trainer:train", payload: { trainerId: "trainer_master_smith" } }],
             },
             {
               id: "forge",
@@ -793,6 +844,13 @@ export const frameworkBaseContent: RpgContentBundle = {
               effects: [
                 { type: "emit_event", eventId: "trainer:train", payload: { trainerId: "trainer_destruction_mage" } },
               ],
+            },
+            {
+              id: "train_master",
+              text: "My sparks go where I mean them now. Teach me the rest. (Evocation, to master)",
+              endsDialogue: true,
+              conditions: [{ type: "skill_min", skillId: "destruction", min: 50 }],
+              effects: [{ type: "emit_event", eventId: "trainer:train", payload: { trainerId: "trainer_archmage" } }],
             },
             {
               id: "leave",

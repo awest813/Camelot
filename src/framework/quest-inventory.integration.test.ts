@@ -1027,10 +1027,10 @@ describe("the village guard's conversation moves on", () => {
     const first = rt.createDialogueSession("guard_intro");
     first.choose("friendly_greeting");
     first.choose("decline_job");
-    expect(ids(), "greeted: no second +5").toEqual(["ask_work", "pass"]);
+    expect(ids(), "greeted: no second +5").toEqual(["ask_work", "drill_bow", "pass"]);
     const second = rt.createDialogueSession("guard_intro");
     second.choose("ask_work");
     second.choose("accept_job");
-    expect(ids(), "the job taken: not offered again").toEqual(["ruins_status", "pass"]);
+    expect(ids(), "the job taken: not offered again").toEqual(["ruins_status", "drill_bow", "pass"]);
   });
 });

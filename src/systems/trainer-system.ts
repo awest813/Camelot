@@ -84,7 +84,7 @@ export interface TrainerSaveState {
 export const BUILT_IN_TRAINERS: TrainerDefinition[] = [
   {
     id: "trainer_blade_master",
-    name: "Blade Master",
+    name: "Blade Instructor",
     skillId: "blade",
     maxLevel: 50,
     baseCost: 30,
@@ -92,7 +92,7 @@ export const BUILT_IN_TRAINERS: TrainerDefinition[] = [
   },
   {
     id: "trainer_destruction_mage",
-    name: "Destruction Mage",
+    name: "War-druid",
     skillId: "destruction",
     maxLevel: 50,
     baseCost: 40,
@@ -100,7 +100,7 @@ export const BUILT_IN_TRAINERS: TrainerDefinition[] = [
   },
   {
     id: "trainer_sneak_master",
-    name: "Sneak Master",
+    name: "Barkeeper",
     skillId: "sneak",
     maxLevel: 50,
     baseCost: 25,
@@ -108,7 +108,7 @@ export const BUILT_IN_TRAINERS: TrainerDefinition[] = [
   },
   {
     id: "trainer_marksman_expert",
-    name: "Marksman Expert",
+    name: "Watch Archer",
     skillId: "marksman",
     maxLevel: 50,
     baseCost: 30,
@@ -116,7 +116,7 @@ export const BUILT_IN_TRAINERS: TrainerDefinition[] = [
   },
   {
     id: "trainer_speechcraft_mentor",
-    name: "Speechcraft Mentor",
+    name: "Innkeeper",
     skillId: "speechcraft",
     maxLevel: 50,
     baseCost: 20,
@@ -124,7 +124,7 @@ export const BUILT_IN_TRAINERS: TrainerDefinition[] = [
   },
   {
     id: "trainer_alchemy_sage",
-    name: "Alchemy Sage",
+    name: "Alchemy Tutor",
     skillId: "alchemy",
     maxLevel: 50,
     baseCost: 35,
@@ -132,7 +132,7 @@ export const BUILT_IN_TRAINERS: TrainerDefinition[] = [
   },
   {
     id: "trainer_restoration_healer",
-    name: "Restoration Healer",
+    name: "Alchemy Tutor",
     skillId: "restoration",
     maxLevel: 50,
     baseCost: 40,
@@ -147,8 +147,24 @@ export const BUILT_IN_TRAINERS: TrainerDefinition[] = [
     costPerLevel: 5,
   },
   {
+    id: "trainer_block_drill",
+    name: "Blade Instructor",
+    skillId: "block",
+    maxLevel: 50,
+    baseCost: 25,
+    costPerLevel: 4,
+  },
+  {
+    id: "trainer_blunt_smith",
+    name: "Village Smith",
+    skillId: "blunt",
+    maxLevel: 50,
+    baseCost: 30,
+    costPerLevel: 5,
+  },
+  {
     id: "trainer_grand_blade_master",
-    name: "Grand Blade Master",
+    name: "Blade Instructor",
     skillId: "blade",
     maxLevel: 100,
     baseCost: 100,
@@ -156,7 +172,7 @@ export const BUILT_IN_TRAINERS: TrainerDefinition[] = [
   },
   {
     id: "trainer_master_smith",
-    name: "Master Smith",
+    name: "Village Smith",
     skillId: "armorer",
     maxLevel: 100,
     baseCost: 90,
@@ -164,7 +180,7 @@ export const BUILT_IN_TRAINERS: TrainerDefinition[] = [
   },
   {
     id: "trainer_archmage",
-    name: "Archmage",
+    name: "War-druid",
     skillId: "destruction",
     maxLevel: 100,
     baseCost: 120,

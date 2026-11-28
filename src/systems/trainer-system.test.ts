@@ -420,3 +420,25 @@ describe("TrainerSystem — built-in trainer sanity", () => {
     expect(cb).toHaveBeenCalledWith("trainer_blade_master", "blade", 11, expect.any(Number));
   });
 });
+
+import { frameworkBaseContent } from "../framework/content/base-content";
+import { BUILT_IN_TRAINERS as ALL_TRAINERS } from "./trainer-system";
+
+describe("trainers in the world", () => {
+  it("every built-in trainer is offered in some conversation", () => {
+    const offered = new Set<string>();
+    for (const d of frameworkBaseContent.dialogues ?? []) {
+      for (const n of d.nodes) for (const c of n.choices ?? []) for (const e of c.effects ?? []) {
+        if (e.type === "emit_event" && e.eventId === "trainer:train") offered.add(String((e.payload as { trainerId?: unknown })?.trainerId));
+      }
+    }
+    expect(ALL_TRAINERS.map((t) => t.id).filter((id) => !offered.has(id))).toEqual([]);
+  });
+
+  it("every skill has a trainer", () => {
+    const skills = new Set(ALL_TRAINERS.map((t) => t.skillId));
+    for (const s of ["blade", "blunt", "block", "destruction", "restoration", "marksman", "sneak", "speechcraft", "alchemy", "armorer"]) {
+      expect(skills.has(s as never), s).toBe(true);
+    }
+  });
+});
