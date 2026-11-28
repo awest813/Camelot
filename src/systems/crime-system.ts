@@ -198,10 +198,13 @@ export class CrimeSystem {
    * Fallback: if no faction-matched guard is nearby, any non-hostile living NPC
    * within range can act as an impromptu witness (backward-compatible behaviour).
    */
+  /** The player is busy (talking, in a menu): a guard waits to challenge till they're done. */
+  public busy: () => boolean = () => false;
+
   public update(deltaTime: number): void {
     this._guardChallengeCooldown = Math.max(0, this._guardChallengeCooldown - deltaTime);
 
-    if (this._guardChallengeCooldown > 0 || this.getTotalBounty() <= 0) return;
+    if (this._guardChallengeCooldown > 0 || this.getTotalBounty() <= 0 || this.busy()) return;
 
     // Determine highest-bounty faction
     let maxBounty  = 0;

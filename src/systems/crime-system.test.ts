@@ -132,6 +132,19 @@ describe("CrimeSystem", () => {
     expect(spy).toHaveBeenCalledWith(mockNpc, "town_guard", 25);
   });
 
+  it("a guard waits while the player is talking (or in a menu), then challenges", () => {
+    const spy = vi.fn();
+    crimeSystem.onGuardChallenge = spy;
+    crimeSystem.commitCrime("theft", "town_guard", 480);
+    let busy = true;
+    crimeSystem.busy = () => busy;
+    crimeSystem.update(1);
+    expect(spy).not.toHaveBeenCalled();
+    busy = false;
+    crimeSystem.update(1);
+    expect(spy).toHaveBeenCalledOnce();
+  });
+
   it("update does not challenge when bounty is zero", () => {
     const spy = vi.fn();
     crimeSystem.onGuardChallenge = spy;

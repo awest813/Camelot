@@ -213,7 +213,9 @@ export class Player {
     return this.scene.pickWithRay(ray, (mesh) => {
        // Respect isPickable: decorative meshes (sky, horizon, grass, tree
        // batches) opt out, and testing their triangles is expensive.
-       const baseCondition = mesh.isPickable && mesh.name !== "playerBody" && !mesh.name.startsWith("chunk_");
+       // Enabled too: Babylon skips its own enabled check when given a predicate,
+       // so a body gone indoors (disabled where it stood) was still a target.
+       const baseCondition = mesh.isPickable && mesh.isEnabled() && mesh.name !== "playerBody" && !mesh.name.startsWith("chunk_");
        if (requireVisible) {
            return mesh.isVisible && baseCondition;
        }
