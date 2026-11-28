@@ -4,18 +4,26 @@
  * XP, fame, gold and items; killing someone a quest needed alive fails it.
  * The quest log is redrawn whenever a quest moves.
  *
- * Moved out of game.ts (engine overhaul, Phase 1).
+ * Moved out of game.ts (engine overhaul, Phase 1), and out of the
+ * composition root since.
  */
-import type { FrameworkRuntime } from "../framework/runtime/framework-runtime";
-import type { GameEventBus } from "../systems/event-bus";
-import type { PlayerPack } from "./player-pack";
+import type { DialogueQuestChange, FrameworkRuntime } from "../framework/runtime/framework-runtime";
+import { carriedPickupsOwed } from "../framework/quests/carried-pickups";
+import type { GameEventBus } from "./event-bus";
+
+/** The player's pack, as quests use it (framework item ids). */
+export interface QuestPack {
+  count(itemId: string): number;
+  addGold(amount: number): void;
+  give(itemId: string, quantity: number): void;
+}
 
 export interface QuestBridgeDeps {
   framework(): FrameworkRuntime;
   /** Redraw the quest log (if open). */
   refreshLog(): void;
   events(): GameEventBus;
-  pack: PlayerPack;
+  pack: QuestPack;
   addXp(xp: number): void;
   addFame(amount: number): void;
   notify(text: string, ms: number): void;
@@ -40,7 +48,7 @@ export class QuestBridge {
   public apply(type: "kill" | "pickup" | "talk" | "custom", targetId: string, amount = 1): void {
     const fw = this._d.framework();
     const updates = fw.applyQuestEvent({ type, targetId, amount });
-    if (updates.length > 0) this._d.refreshLog();
+    if (updates.length > 0) { this._d.refreshLog(); this.creditCarried(); } // a step it opened may want what's in the pack
     for (const update of updates) {
       for (const p of update.progressed ?? []) this._d.events().emit("quest:progressed", { questId: update.questId, ...p });
       if (!update.questCompleted) continue;
@@ -59,6 +67,21 @@ export class QuestBridge {
       }
       this._d.markDirty();
     }
+  }
+
+  /** What the player carries counts toward open "pick up N of X" steps. */
+  public creditCarried(): void {
+    if (this._crediting) return;
+    this._crediting = true;
+    try { for (const [id, n] of carriedPickupsOwed(this._d.framework().questEngine, (x) => this._d.pack.count(x))) this.apply("pickup", id, n); } finally { this._crediting = false; }
+  }
+  private _crediting = false;
+
+  /** What a conversation did to the quests: apply its event (rewards and all), or say what it started or failed. */
+  public fromDialogue(c: DialogueQuestChange): void {
+    if (c.kind === "event") { this.apply(c.event.type, c.event.targetId, c.event.amount ?? 1); return; }
+    const name = this._d.framework().questEngine.getQuestDefinition(c.questId)?.name ?? c.questId;
+    this._d.notify(c.kind === "activated" ? `📜 New quest: ${name}` : `Quest failed: ${name}`, 3500); this._d.refreshLog(); this._d.markDirty();
   }
 
   /**

@@ -70,7 +70,7 @@ export const frameworkBaseContent: RpgContentBundle = {
               endsDialogue: true,
               effects: [
                 { type: "set_flag", flag: "accepted_ruin_job", value: true },
-                { type: "emit_event", eventId: "quest:talk:Guard" },
+                { type: "emit_event", eventId: "quest:custom:accepted_ruin_job" }, // Guard Resolution: the job taken
               ],
             },
             { id: "decline_job", text: "Not now.", endsDialogue: true },
@@ -80,6 +80,9 @@ export const frameworkBaseContent: RpgContentBundle = {
           id: "job_reminder",
           speaker: "Guard",
           text: "If the sentry's still in those stones, it's still a danger. Watch yourself out there.",
+          variants: [
+            { conditions: [{ type: "quest_status", questId: "quest_guard_resolution", status: "completed" }], text: "The ruins are quiet since you put that sentry down. The village owes you, {player}." },
+          ],
           choices: [{ id: "will_do", text: "I will.", endsDialogue: true }],
         },
         {
@@ -874,9 +877,9 @@ export const frameworkBaseContent: RpgContentBundle = {
       nodes: [
         {
           id: "talk_to_guard",
-          description: "Talk to the guard captain.",
-          triggerType: "talk",
-          targetId: "Guard",
+          description: "Offer a guard your help with the ruins.",
+          triggerType: "custom",
+          targetId: "accepted_ruin_job",
           requiredCount: 1,
           nextNodeIds: ["defeat_ruin_guard"],
         },

@@ -32,7 +32,7 @@ export function wireGameplay(g: Game): void {
       if (!g._banditQuestStarted && g._quests.targetId(name) === "Bandit") {
           g._banditQuestStarted = true;
           g.frameworkRuntime.questEngine.activateQuest("quest_bandit_bounty");
-          g.ui.showNotification("📜 New quest: Bandit Bounty — bring proof to collect.", 3500);
+          g.ui.showNotification("📜 New quest: Bandit Bounty — three bandits, and a token as proof.", 3500);
       }
       g._quests.apply("kill", g._quests.targetId(name));
       // Killing someone a quest needed alive fails the dependent quests.
@@ -60,6 +60,7 @@ export function wireGameplay(g: Game): void {
   g.eventBus.on("combat:blocked", () => {
       g.skillProgressionSystem.gainXP("block", 5);
   });
+  g.eventBus.on("barter:transaction", () => g._quests.creditCarried()); // bought goods count toward "carry N of X"
   g.eventBus.on("loot:pickedUp", ({ itemId: id }) => {
       g._quests.apply("pickup", id);
       g.saveSystem.markDirty();

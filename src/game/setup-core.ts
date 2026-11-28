@@ -134,7 +134,7 @@ export function setupCoreSystems(g: Game): void {
   g.barterSystem.events = g.eventBus;
   g.eventBus.on("barter:transaction", () => g._pack.setGold(g.barterSystem.playerGold));
   g.frameworkRuntime.setDialogueHostHooks({
-    onDialogueHostEvent: (eventId, payload) => handleDialogueHostEvent(g, eventId, payload),
+    onDialogueHostEvent: (eventId, payload) => handleDialogueHostEvent(g, eventId, payload), onDialogueQuest: (change) => g._quests.fromDialogue(change),
     onDialogueConsumeItem: (itemId, quantity) => g._pack.consume(itemId, quantity),
     onDialogueGiveItem: (itemId, quantity) => g._pack.give(itemId, quantity),
     dialogueInventoryCount: (itemId) => g._pack.count(itemId),

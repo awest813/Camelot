@@ -136,7 +136,7 @@ import { ActiveEffectHUD } from "../ui/active-effect-hud";
 import { HudPresenter, type HudSources } from "../ui/hud-presenter";
 import { ModalRegistry } from "../ui/modal-registry";
 import { PlayerPack } from "./player-pack";
-import { QuestBridge } from "./quest-bridge";
+import { QuestBridge } from "../systems/quest-bridge";
 import { NpcRoster } from "./npc-roster";
 import { CombatControls } from "./combat-controls";
 import { PlayFocus } from "../input/play-focus";

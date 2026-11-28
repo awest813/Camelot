@@ -42,24 +42,17 @@ export const STARTER_WEAPONS: readonly GroundWeapon[] = [
 ];
 
 /**
- * The three quests every new game starts with, as framework quests (the
+ * The quests every new game starts with, as framework quests (the
  * one quest engine).  Node ids are the old quest-log objective ids, so
  * progress in saves from before the merge carries over.
  */
 export const STARTER_QUESTS: readonly QuestDefinition[] = [
   {
-    id: "quest_kill_guard",
-    name: "Eliminate the Guard",
-    description: "A rogue guard threatens the village. Defeat him.",
-    xpReward: 100,
-    nodes: [{ id: "obj_kill_guard", description: "Defeat the Guard", triggerType: "kill", targetId: "Guard", requiredCount: 1 }],
-  },
-  {
     id: "quest_collect_potions",
-    name: "Stock the Medicine Chest",
-    description: "The village healer needs supplies.",
+    name: "A Draught in Reserve",
+    description: "The roads are hard on the unready. Carry a health potion: find one, or buy one in the village.",
     xpReward: 50,
-    nodes: [{ id: "obj_collect_potions", description: "Collect Health Potions", triggerType: "pickup", targetId: "potion_hp_01", requiredCount: 1 }],
+    nodes: [{ id: "obj_collect_potions", description: "Carry a Health Potion", triggerType: "pickup", targetId: "potion_hp_01", requiredCount: 1 }],
   },
   {
     id: "quest_speak_guard",

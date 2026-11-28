@@ -457,7 +457,7 @@ each register one, and features own theirs with `ownSave`.)
   framework inventory) and items, with the framework-to-game id mapping.
   It replaces four hand-built gold stacks and the dialogue count, consume
   and give helpers.
-- `src/game/quest-bridge.ts`: quest events into the framework, its
+- `src/systems/quest-bridge.ts` (since moved out of the composition root): quest events into the framework, its
   rewards out, and failing quests whose NPC was killed.
 - `src/game/npc-roster.ts`: one way to bring an NPC into the world (every
   tracking system, scaling, culling, pickpocket stock) and take it out. The

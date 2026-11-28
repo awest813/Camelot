@@ -11,6 +11,11 @@ import { FrameworkSaveFile, FrameworkStateSnapshot, StorageAdapter } from "../sa
 import { ModLoader } from "../mods/mod-loader";
 import { FetchLike, ModLoadReport } from "../mods/mod-types";
 
+/** What a conversation did to the quests (see `onDialogueQuest`). */
+export type DialogueQuestChange =
+  | { kind: "event"; event: QuestEvent }
+  | { kind: "activated" | "failed"; questId: string };
+
 export interface FrameworkRuntimeOptions {
   inventoryCapacity?: number;
   storage?: StorageAdapter;
@@ -31,6 +36,13 @@ export interface FrameworkRuntimeOptions {
    * so the host can handle non-quest ids (`barter:open`, `rest:inn`, …).
    */
   onDialogueHostEvent?: (eventId: string, payload?: Record<string, unknown>) => void;
+  /**
+   * When set, what a conversation does to quests goes through the host: a
+   * quest event ("quest:talk:Guard") is the host's to apply (so a quest it
+   * finishes pays its rewards), and a quest started or failed in talk is
+   * reported (to say so, and redraw the log).
+   */
+  onDialogueQuest?: (change: DialogueQuestChange) => void;
   /**
    * When set, dialogue `consume_item` uses this instead of the headless inventory engine.
    * Return whether the items were removed.
@@ -56,6 +68,7 @@ export class FrameworkRuntime {
   private _skillLevelProvider: ((skillId: string) => number) | undefined;
   private _random: (() => number) | undefined;
   private _onDialogueHostEvent?: (eventId: string, payload?: Record<string, unknown>) => void;
+  private _onDialogueQuest?: (change: DialogueQuestChange) => void;
   private _onDialogueConsumeItem?: (itemId: string, quantity: number) => boolean;
   private _onDialogueGiveItem?: (itemId: string, quantity: number) => void;
   private _dialogueInventoryCount?: (itemId: string) => number;
@@ -65,6 +78,7 @@ export class FrameworkRuntime {
     this._skillLevelProvider = options.skillLevelProvider;
     this._random = options.random;
     this._onDialogueHostEvent = options.onDialogueHostEvent;
+    this._onDialogueQuest = options.onDialogueQuest;
     this._onDialogueConsumeItem = options.onDialogueConsumeItem;
     this._onDialogueGiveItem = options.onDialogueGiveItem;
     this._rebuildEngines(options.inventoryCapacity ?? 20);
@@ -85,12 +99,14 @@ export class FrameworkRuntime {
   public setDialogueHostHooks(
     hooks: Partial<{
       onDialogueHostEvent: (eventId: string, payload?: Record<string, unknown>) => void;
+      onDialogueQuest: (change: DialogueQuestChange) => void;
       onDialogueConsumeItem: (itemId: string, quantity: number) => boolean;
       onDialogueGiveItem: (itemId: string, quantity: number) => void;
       dialogueInventoryCount: (itemId: string) => number;
     }>,
   ): void {
     if (hooks.onDialogueHostEvent !== undefined) this._onDialogueHostEvent = hooks.onDialogueHostEvent;
+    if (hooks.onDialogueQuest !== undefined) this._onDialogueQuest = hooks.onDialogueQuest;
     if (hooks.onDialogueConsumeItem !== undefined) this._onDialogueConsumeItem = hooks.onDialogueConsumeItem;
     if (hooks.onDialogueGiveItem !== undefined) this._onDialogueGiveItem = hooks.onDialogueGiveItem;
     if (hooks.dialogueInventoryCount !== undefined) this._dialogueInventoryCount = hooks.dialogueInventoryCount;
@@ -145,14 +161,15 @@ export class FrameworkRuntime {
         this._onDialogueHostEvent?.(eventId, payload);
         const event = this._translateDialogueEvent(eventId, payload);
         if (event) {
-          this._questEngine.applyEvent(event);
+          if (this._onDialogueQuest) this._onDialogueQuest({ kind: "event", event });
+          else this._questEngine.applyEvent(event);
         }
       },
       activateQuest: (questId) => {
-        this._questEngine.activateQuest(questId);
+        if (this._questEngine.activateQuest(questId)) this._onDialogueQuest?.({ kind: "activated", questId });
       },
       failQuest: (questId) => {
-        this._questEngine.failQuest(questId);
+        if (this._questEngine.failQuest(questId)) this._onDialogueQuest?.({ kind: "failed", questId });
       },
       consumeItem: (itemId, quantity) => {
         if (this._onDialogueConsumeItem) {
