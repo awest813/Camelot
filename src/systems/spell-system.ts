@@ -310,6 +310,14 @@ const SPELL_TARGET_CONE_DOT = 0.5;
 /** XP awarded to the relevant magic school skill on a successful spell hit. */
 const SKILL_XP_SPELL_DESTRUCTION = 8;
 const SKILL_XP_SPELL_RESTORATION = 6;
+/** The lesser schools have no skill of their own; each trains its nearest kin. */
+const SKILL_XP_SPELL_UTILITY = 4;
+const SCHOOL_SKILL: Readonly<Record<SpellSchool, "destruction" | "restoration" | "sneak">> = {
+  destruction: "destruction", restoration: "restoration",
+  alteration: "restoration", // Warding: protective magic, Mending's kin
+  illusion: "sneak",         // Glamour: Hush and Fade, the quiet arts
+  conjuration: "destruction", // Summoning: bound blades and familiars
+};
 
 /**
  * Manages known spells, the currently equipped spell, casting cooldowns,
@@ -487,11 +495,15 @@ export class SpellSystem {
     const result = this._resolveEffect(spell);
 
     // Award skill XP on effective casts.
+    // By the spell's own school: Banish Dead is Mending, though it harms.
     if (result.success) {
       if (spell.school === "destruction" && result.hitNpc) {
         this._skillSystem?.gainXP("destruction", SKILL_XP_SPELL_DESTRUCTION);
-      } else if (spell.school === "restoration" && ((result.heal ?? 0) > 0 || result.hitNpc)) {
+      } else if (spell.school === "restoration" && ((result.heal ?? 0) > 0 || (result.hitNpc && result.damage))) {
         this._skillSystem?.gainXP("restoration", SKILL_XP_SPELL_RESTORATION);
+      } else if (spell.school !== "destruction" && spell.school !== "restoration" && spell.effect
+        && (spell.delivery === "self" || result.hitNpc)) {
+        this._skillSystem?.gainXP(SCHOOL_SKILL[spell.school], SKILL_XP_SPELL_UTILITY);
       }
     }
 
@@ -532,7 +544,7 @@ export class SpellSystem {
    * {@link CombatSystem} staff / magic projectile scaling intent).
    */
   private _scaledSpellHitDamage(spell: SpellDefinition): number {
-    const destructionMult = this._skillSystem?.multiplier("destruction") ?? 1;
+    const destructionMult = this._skillSystem?.multiplier(spell.school === "restoration" ? "restoration" : "destruction") ?? 1; // Banish Dead grows with Mending
     const gearBonus = this._player.bonusMagicDamage ?? 0;
     const base = (spell.damage ?? 0) + this.magicDamageBonus + gearBonus;
     return Math.max(1, Math.round(base * destructionMult));
@@ -551,7 +563,7 @@ export class SpellSystem {
       if (spell.restoreStamina && typeof body.stamina === "number") body.stamina = Math.min(body.maxStamina ?? body.stamina, body.stamina + spell.restoreStamina);
       if (spell.heal) {
         const healingMultiplier = (this._player as unknown as { perkHealingMultiplier?: number }).perkHealingMultiplier ?? 1.0;
-        const scaledHeal = spell.heal * healingMultiplier;
+        const scaledHeal = spell.heal * healingMultiplier * (this._skillSystem?.multiplier("restoration") ?? 1);
         const actual = Math.min(scaledHeal, this._player.maxHealth - this._player.health);
         this._player.health = Math.min(this._player.maxHealth, this._player.health + scaledHeal);
         return { success: true, heal: Math.round(actual) };
@@ -630,7 +642,7 @@ export class SpellSystem {
       const target = this._findTargetNpc(playerPos, range);
       if (target && !target.isAggressive && !target.hostileOnSight) {
         const healingMultiplier = (this._player as unknown as { perkHealingMultiplier?: number }).perkHealingMultiplier ?? 1.0;
-        const scaledHeal = spell.heal * healingMultiplier;
+        const scaledHeal = spell.heal * healingMultiplier * (this._skillSystem?.multiplier("restoration") ?? 1);
         const actual = Math.min(scaledHeal, target.maxHealth - target.health);
         target.health = Math.min(target.maxHealth, target.health + scaledHeal);
         return { success: true, heal: Math.round(actual), hitNpc: target.key };

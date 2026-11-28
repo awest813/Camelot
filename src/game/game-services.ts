@@ -442,7 +442,7 @@ export function installGameFeatures(game: Game): void {
       k.services.provide(GameplayKey, { canAct: () => !isCombatInputBlocked(game) });
       k.services.provide(SkillsKey, {
         level: (id) => game.skillProgressionSystem?.getSkill(id)?.level ?? 0,
-        gainXP: (id, base) => game.skillProgressionSystem?.gainXP(id, base * (game.classSystem?.xpMultiplierFor(id) ?? 1)),
+        gainXP: (id, base) => game.skillProgressionSystem?.gainXP(id, base),
       });
       k.install(game._crafting);
       game._spellMaking = new SpellMakingFeature(game.spellSystem);

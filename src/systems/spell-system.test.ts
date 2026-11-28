@@ -4,6 +4,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { SpellSystem, DEFAULT_SPELLS } from "./spell-system";
 import type { SpellDefinition } from "./spell-system";
 import { listen } from "../testing/listen";
+import { SkillProgressionSystem } from "./skill-progression-system";
 
 // ── Minimal stubs ─────────────────────────────────────────────────────────────
 
@@ -407,5 +408,44 @@ describe("SpellSystem — effects beyond harm and healing", () => {
     const friend = makeNPC(5, true, { isAggressive: false, hostileOnSight: false, health: 50 });
     cast("mend_another", [friend]);
     expect(friend.health).toBeGreaterThan(50);
+  });
+});
+
+describe("SpellSystem — schools and their skills", () => {
+  const withSkills = (id: string, npcs: any[] = [], hurt = 0) => {
+    const skills = new SkillProgressionSystem();
+    const player = makePlayer(makeScene());
+    player.health -= hurt;
+    const sys = new SpellSystem(player, npcs, makeUI());
+    sys.setSkillSystem(skills);
+    sys.learnSpell(id);
+    sys.equipSpell(id);
+    const xp = (s: string) => skills.getSkill(s as never)!.xp;
+    return { sys, skills, player, xp, cast: () => sys.castSpell() };
+  };
+
+  it("Banish the Dead, a Mending spell, trains Mending though it harms", () => {
+    const t = withSkills("banish_dead", [makeNPC(5, true, { key: "Skeleton_Warrior" })]);
+    t.cast();
+    expect(t.xp("restoration")).toBeGreaterThan(0);
+    expect(t.xp("destruction")).toBe(0);
+  });
+
+  it("the lesser schools train their kin: Warding → Mending, Glamour → Sneak", () => {
+    const ward = withSkills("barkskin");
+    ward.cast();
+    expect(ward.xp("restoration")).toBeGreaterThan(0);
+    const hush = withSkills("hush", [makeNPC(5, true, { isAggressive: true, hostileOnSight: true, pacifiedTimer: 0 })]);
+    hush.cast();
+    expect(hush.xp("sneak")).toBeGreaterThan(0);
+  });
+
+  it("a higher Mending heals for more", () => {
+    const low = withSkills("mending", [], 90);
+    low.cast();
+    const high = withSkills("mending", [], 90);
+    high.skills.trainTo("restoration", 100);
+    high.cast();
+    expect(high.player.health - 10).toBeGreaterThan(low.player.health - 10);
   });
 });

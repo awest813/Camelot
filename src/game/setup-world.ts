@@ -71,13 +71,10 @@ export function setupWorldSystems(g: Game): void {
 
   // Wire skill XP into spell cast and potion craft callbacks
   // Spell school XP.
-  g.eventBus.on("spell:cast", ({ damage, heal }) => {
-    if (damage && damage > 0) {
-      g.skillProgressionSystem.gainXP("destruction", 10 * g.classSystem.xpMultiplierFor("destruction"));
-    } else if (heal && heal > 0) {
-      g.skillProgressionSystem.gainXP("restoration", 10 * g.classSystem.xpMultiplierFor("restoration"));
-    }
-  });
+  // (The spell system pays each school's XP and scales spells by its skill;
+  // the class's faster-learning skills apply to every gain, from anywhere.)
+  g.spellSystem.setSkillSystem(g.skillProgressionSystem);
+  g.skillProgressionSystem.xpScale = (id) => g.classSystem?.xpMultiplierFor(id) ?? 1;
 
   // ── v9 system wiring (fame, active effects, jail) ─────────
   g.fameSystem = new FameSystem();

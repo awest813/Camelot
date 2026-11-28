@@ -133,12 +133,18 @@ export class SkillProgressionSystem {
    * @param skillId  The skill receiving XP.
    * @param amount   XP to add (clamped to a minimum of 0).
    */
+  /**
+   * Per-skill XP scale (the class's major/minor skills learn faster), set by
+   * the game. Every gain goes through it, so no caller applies it itself.
+   */
+  public xpScale: ((skillId: ProgressionSkillId) => number) | null = null;
+
   public gainXP(skillId: ProgressionSkillId, amount: number): void {
     const skill = this._skills.get(skillId);
     if (!skill) return;
     if (amount <= 0 || skill.level >= SKILL_MAX_LEVEL) return;
 
-    skill.xp += amount * this.globalXpMultiplier;
+    skill.xp += amount * this.globalXpMultiplier * (this.xpScale?.(skillId) ?? 1);
 
     while (skill.xp >= skill.xpToNext && skill.level < SKILL_MAX_LEVEL) {
       skill.xp      -= skill.xpToNext;

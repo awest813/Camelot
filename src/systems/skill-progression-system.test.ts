@@ -168,3 +168,14 @@ describe("SkillProgressionSystem.trainTo (a trainer's lesson)", () => {
     expect(after.xp / after.xpToNext).toBeCloseTo(before, 5);
   });
 });
+
+describe("SkillProgressionSystem — class XP scale", () => {
+  it("every gain goes through the class's scale", () => {
+    const s = new SkillProgressionSystem();
+    s.xpScale = (id) => (id === "blade" ? 1.5 : 1);
+    s.gainXP("blade", 10);
+    s.gainXP("blunt", 10);
+    expect(s.getSkill("blade")!.xp).toBeCloseTo(15);
+    expect(s.getSkill("blunt")!.xp).toBeCloseTo(10);
+  });
+});

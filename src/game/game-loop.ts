@@ -49,7 +49,7 @@ export function updateGameplayStep(g: Game, deltaTime: number): void {
     g.stealthSystem.update(deltaTime, compositeLight);
     if (g.stealthSystem.isCrouching && g.stealthSystem.sneakingPast > 0) { // past someone, not alone in a field
       g.skillProgressionSystem.gainXP(
-        "sneak", deltaTime * SNEAK_XP_PER_SECOND * g.classSystem.xpMultiplierFor("sneak"),
+        "sneak", deltaTime * SNEAK_XP_PER_SECOND,
       );
     }
   }

@@ -58,7 +58,7 @@ export function wireGameplay(g: Game): void {
       }
   });
   g.eventBus.on("combat:blocked", () => {
-      g.skillProgressionSystem.gainXP("block", 5 * g.classSystem.xpMultiplierFor("block"));
+      g.skillProgressionSystem.gainXP("block", 5);
   });
   g.eventBus.on("loot:pickedUp", ({ itemId: id }) => {
       g._quests.apply("pickup", id);
@@ -69,7 +69,7 @@ export function wireGameplay(g: Game): void {
   const spokenToday = new OncePerDay(); // Speechcraft for a conversation: once a day per person, not per greeting
   g.eventBus.on("dialogue:started", ({ npcName }) => {
       g._quests.apply("talk", g._quests.targetId(npcName));
-      if (spokenToday.take(npcName, g.timeSystem.elapsedGameTime)) g.skillProgressionSystem.gainXP("speechcraft", 8 * g.classSystem.xpMultiplierFor("speechcraft"));
+      if (spokenToday.take(npcName, g.timeSystem.elapsedGameTime)) g.skillProgressionSystem.gainXP("speechcraft", 8);
       g._tips.did("interact");
   });
   // After the features' dialogue:closed handlers: forget who we spoke to.
