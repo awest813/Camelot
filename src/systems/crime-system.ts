@@ -46,6 +46,14 @@ const GUARD_CHALLENGE_COOLDOWN = 15; // Seconds before re-challenge after dismis
  *   5. `payBounty(factionId, gold)` clears the bounty and costs the player gold.
  *   6. `clearAllBounties()` represents jailing / full pardon.
  */
+/** What a witness cries out, by crime. */
+const CRIES: Record<CrimeType, string> = {
+  theft: "Thief! Stop, thief!",
+  assault: "Help! Guards!",
+  murder: "Murder! Murder in the street!",
+  trespass: "You shouldn't be in here!",
+};
+
 export class CrimeSystem {
   private _player: Player;
   private _npcs: NPC[];
@@ -131,7 +139,11 @@ export class CrimeSystem {
     const next = prev + value;
     this._bounties.set(factionId, next);
 
-    this._ui.showNotification(`Crime witnessed! Bounty +${value}g with the ${titleFromId(factionId)}`, 3000);
+    // Who saw, and what they cry (and they turn to look at you).
+    const seer = actualWitnesses[0];
+    seer.attention = 3;
+    const cry = CRIES[type];
+    this._ui.showNotification(`${seer.displayName ?? "Someone"}: "${cry}" Bounty +${value}g with the ${titleFromId(factionId)}`, 3200);
     return next;
   }
 

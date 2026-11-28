@@ -145,6 +145,13 @@ describe("CrimeSystem", () => {
     expect(spy).toHaveBeenCalledOnce();
   });
 
+  it("the witness cries out by name, as fits the crime, and turns to look", () => {
+    const seer = { key: "Miller_3", displayName: "Miller", attention: 0, isDead: false, mesh: { position: { x: 0, y: 0, z: 0 } } };
+    crimeSystem.commitCrime("theft", "town_guard", 480, [seer as never]);
+    expect(mockUI.showNotification).toHaveBeenCalledWith(expect.stringMatching(/^Miller: "Thief! Stop, thief!" Bounty \+25g/), expect.any(Number));
+    expect(seer.attention).toBeGreaterThan(0);
+  });
+
   it("update does not challenge when bounty is zero", () => {
     const spy = vi.fn();
     crimeSystem.onGuardChallenge = spy;
