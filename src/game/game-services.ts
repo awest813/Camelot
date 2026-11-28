@@ -159,15 +159,7 @@ export function installGameFeatures(game: Game): void {
         purgeEffects: () => {
           for (const effect of game.activeEffectsSystem.activeEffects) game.activeEffectsSystem.removeEffect(effect.id);
         },
-        calmAttackers: () => { // so the waking place is not a fight (and fast travel isn't blocked)
-          for (const npc of game.scheduleSystem.npcs) {
-            if (npc.isDead) continue;
-            if (npc.aiState === AIState.ALERT || npc.aiState === AIState.INVESTIGATE || npc.aiState === AIState.CHASE || npc.aiState === AIState.ATTACK) {
-              npc.aiState = npc.patrolPoints.length > 0 ? AIState.RETURN : AIState.IDLE;
-              npc.isAggressive = false;
-            }
-          }
-        },
+        calmAttackers: () => game.combatSystem.calmAll(), // so the waking place is not a fight (and fast travel isn't blocked)
         fall: () => { game._focus.take("fallen"); game._deathCamera.fall(); },
         rise: () => { game._deathCamera.rise(); game._focus.give("fallen"); },
       });

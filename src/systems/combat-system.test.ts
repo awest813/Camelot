@@ -2266,6 +2266,20 @@ describe('CombatSystem', () => {
         expect(mockUI.showNotification).toHaveBeenCalledWith('Execution!', 1000);
     });
 
+    it('calmAll stands every fighter down: not provoked, not hunting, the player\'s burns end', () => {
+        mockNpcs[0].isDead = false;
+        mockNpcs[0].aiState = 'IDLE';
+        mockNpcs[0].mesh.position = new Vector3(0, 0, 2);
+        combatSystem.notifyHostileHit(mockNpcs[0], 5);
+        expect(mockNpcs[0].aiState).toBe('CHASE');
+        (combatSystem as any)._playerStatusEffects = [{ type: 'burn', remaining: 5 }];
+        combatSystem.calmAll();
+        expect(['IDLE', 'RETURN']).toContain(mockNpcs[0].aiState);
+        expect(mockNpcs[0].provoked).toBe(false);
+        expect(mockNpcs[0].huntTimer).toBe(0);
+        expect(combatSystem.playerStatusEffects).toHaveLength(0);
+    });
+
     it('an NPC shot from beyond its usual leash hunts the shooter instead of walking home', () => {
         mockNpcs[0].aiState = 'IDLE';
         mockNpcs[0].isDead = false;
@@ -2336,6 +2350,17 @@ describe('CombatSystem', () => {
         expect(onNpcDamaged).toHaveBeenCalledWith(mockNpcs[0], 12);
         expect(mockNpcs[0].aiState).toBe('CHASE');
         expect(ally.aiState).toBe('CHASE');
+
+        // A packmate already fleeing, or calmed, isn't called back to the fight.
+        mockNpcs[0].aiState = 'IDLE';
+        ally.aiState = 'FLEE';
+        combatSystem.notifyHostileHit(mockNpcs[0], 1);
+        expect(ally.aiState).toBe('FLEE');
+        mockNpcs[0].aiState = 'IDLE';
+        ally.aiState = 'IDLE';
+        (ally as any).pacifiedTimer = 10;
+        combatSystem.notifyHostileHit(mockNpcs[0], 1);
+        expect(ally.aiState).toBe('IDLE');
     });
 
     it('melee sneak attacks apply the shared base multiplier without a perk', () => {

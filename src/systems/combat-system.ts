@@ -632,6 +632,22 @@ export class CombatSystem {
     }
   }
 
+  /**
+   * Everyone fighting the player stands down (they woke from a fall): back
+   * to post or idle, no longer provoked or hunting, and the burns and
+   * poisons on the player end.
+   */
+  public calmAll(): void {
+    for (const npc of this.npcs) {
+      if (npc.isDead) continue;
+      npc.huntTimer = 0;
+      if (npc.aiState === AIState.IDLE || npc.aiState === AIState.PATROL) { npc.provoked = false; continue; }
+      this._transitionTo(npc, npc.patrolPoints?.length ? AIState.RETURN : AIState.IDLE);
+      npc.provoked = false;
+    }
+    this.clearPlayerStatusEffects();
+  }
+
   /** Read-only view of active player status effects (burns, freezes, etc.). */
   public get playerStatusEffects(): ReadonlyArray<StatusEffect> {
     return this._playerStatusEffects;
@@ -1595,6 +1611,7 @@ export class CombatSystem {
     // idle or patrol — via RETURN, a timed-out INVESTIGATE, or after fleeing.
     if (newState === AIState.CHASE || newState === AIState.ATTACK) npc.provoked = true;
     if (newState === AIState.IDLE || newState === AIState.PATROL) npc.provoked = false;
+    const prevState = npc.aiState;
     npc.aiState = newState;
 
     // Keep legacy flag in sync for ScheduleSystem / DialogueSystem
@@ -1685,10 +1702,15 @@ export class CombatSystem {
         break;
     }
 
-    if (newState === AIState.CHASE) {
-      this._broadcastAggro(npc);
+    // A pack call goes out when one first joins the fight (not each time
+    // attack slots rotate it back to chasing), and isn't passed on by those
+    // it called.
+    if (newState === AIState.CHASE && prevState !== AIState.ATTACK && !this._broadcasting) {
+      this._broadcasting = true;
+      try { this._broadcastAggro(npc); } finally { this._broadcasting = false; }
     }
   }
+  private _broadcasting = false;
 
   /**
    * Pack coordination: when a hostile commits to a chase, nearby same-faction
@@ -1705,6 +1727,8 @@ export class CombatSystem {
       if (other === source || other.isDead) continue;
       if (other.factionId !== faction) continue;
       if (other.aiState === AIState.CHASE || other.aiState === AIState.ATTACK) continue;
+      // The fleeing keep fleeing; the calmed stay calm.
+      if (other.aiState === AIState.FLEE || other.pacifiedTimer > 0) continue;
       if (Vector3.DistanceSquared(other.mesh.position, source.mesh.position) > AGGRO_BROADCAST_RADIUS_SQ) continue;
 
       // Share the target's position so packmates converge even out of aggro range.
@@ -1889,6 +1913,9 @@ export class CombatSystem {
     npc.attackTelegraphTimer = 0;
     npc.attackTimer = npc.attackCooldown;
     npc.setStateColor(COLOR_CHASE);
+
+    // Nobody strikes the fallen (it would roll diseases and wear gear).
+    if (this.player.health <= 0) return;
 
     // Dodge-roll i-frames beat everything but cost the swing.
     if (this._dodgeIframeTimer > 0) {
@@ -2171,7 +2198,7 @@ export class CombatSystem {
    * Effects that expire are removed; damage ticks are applied directly to player.health.
    */
   private _tickPlayerStatusEffects(deltaTime: number): void {
-    if (this._playerStatusEffects.length === 0) return;
+    if (this._playerStatusEffects.length === 0 || this.player.health <= 0) return;
     let writeIdx = 0;
 
     for (let i = 0; i < this._playerStatusEffects.length; i++) {
