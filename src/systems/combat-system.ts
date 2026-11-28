@@ -328,7 +328,7 @@ export class CombatSystem {
   private _attributeSystem: AttributeSystem | null;
   private _activeEffectsSystem: ActiveEffectsSystem | null;
   /** Optional sneak-system reference for sneak-attack detection. */
-  private _stealthSystem: { canSneakAttack(npc: NPC): boolean } | null = null;
+  private _stealthSystem: { canSneakAttack(npc: NPC): boolean; readonly isCrouching?: boolean } | null = null;
   /** Optional projectile system — enables NPC arrows / magic bolts. */
   private _projectileSystem: ProjectileSystem | null = null;
 
@@ -455,7 +455,7 @@ export class CombatSystem {
     }
   }
 
-  public setStealthSystem(s: { canSneakAttack(npc: NPC): boolean } | null): void {
+  public setStealthSystem(s: { canSneakAttack(npc: NPC): boolean; readonly isCrouching?: boolean } | null): void {
     this._stealthSystem = s;
   }
 
@@ -1517,7 +1517,9 @@ export class CombatSystem {
     const maxHp: number = npc.maxHealth ?? 100;
     const goal = nextGoal({
       goal: npc.aiState,
-      playerNear: distSq <= aggroRangeSq && this._aggroesOnProximity(npc),
+      // Walking up, a foe notices you by nearness alone; crouched, the stealth
+      // system decides (sight, walls, light and noise), and raises the alarm.
+      playerNear: distSq <= aggroRangeSq && this._aggroesOnProximity(npc) && this._stealthSystem?.isCrouching !== true,
       playerEscaped: distSq > deaggroRangeSq,
       inEngageRange: distSq <= engageSq,
       beyondDisengageRange: distSq > disengageSq,

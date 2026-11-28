@@ -2266,6 +2266,20 @@ describe('CombatSystem', () => {
         expect(mockUI.showNotification).toHaveBeenCalledWith('Execution!', 1000);
     });
 
+    it('a crouched player near a foe is left to the stealth system: no alarm by nearness alone', () => {
+        mockNpcs[0].isDead = false;
+        mockNpcs[0].aiState = 'IDLE';
+        mockNpcs[0].hostileOnSight = true;
+        mockNpcs[0].aggroRange = 10;
+        mockNpcs[0].mesh.position = new Vector3(0, 0, 5);
+        combatSystem.setStealthSystem({ canSneakAttack: () => false, isCrouching: true });
+        combatSystem.updateNPCAI(0.1);
+        expect(mockNpcs[0].aiState).toBe('IDLE');
+        combatSystem.setStealthSystem({ canSneakAttack: () => false, isCrouching: false });
+        combatSystem.updateNPCAI(0.1);
+        expect(mockNpcs[0].aiState).toBe('ALERT');
+    });
+
     it('calmAll stands every fighter down: not provoked, not hunting, the player\'s burns end', () => {
         mockNpcs[0].isDead = false;
         mockNpcs[0].aiState = 'IDLE';

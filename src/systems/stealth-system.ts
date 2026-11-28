@@ -240,6 +240,7 @@ export class StealthSystem {
         // but does not draw a weapon.
         if (!wasFullyDetected && next >= 100 && (npc.hostileOnSight !== false || npc.provoked)) {
           npc.aiState = AIState.ALERT;
+          npc.alertTimer = 0; // the moment's hesitation before the chase, from now
           npc.isAggressive = true;
           this.events?.emit("stealth:detected", { npcName: npc.key, displayName: npc.displayName });
         }
