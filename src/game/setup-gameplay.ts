@@ -17,7 +17,7 @@ import { NpcScheduleSystem } from "../systems/npc-schedule-system";
 import { CraftingFeature } from "../features/crafting/crafting-feature";
 import { LodSystem } from "../systems/lod-system";
 import { WeatherSystem } from "../systems/weather-system";
-import { QuickSlotSystem, isConsumableItem } from "../systems/quickslot-system";
+import { QuickSlotSystem, isConsumableItem } from "../systems/quickslot-system"; import { REPAIR_HAMMER_ID } from "../systems/smithing-controller"; import { dropFromPack } from "../entities/loot";
 import { WaitSystem } from "../systems/wait-system";
 import { tryAssignQuickSlotFromClick } from "./input-wiring";
 import { actors } from "../entities/actors"; import { Dead, Engaged } from "../core/ecs/actors";
@@ -140,7 +140,8 @@ export function setupGameplaySystems(g: Game): void {
     }
     g.equipmentSystem.handleItemClick(item);
   });
-  g.ui.isConsumableItem = isConsumableItem;
+  g.ui.isConsumableItem = (item) => isConsumableItem(item) || item.id === REPAIR_HAMMER_ID; // a hammer is used from the pack too
+  g.eventBus.on("ui:inventoryItemDrop", ({ item }) => { if (dropFromPack(g.scene, g.player.camera, g.inventorySystem, item)) g.saveSystem.markDirty(); });
 
   // ── v7 system wiring (QoL: Wait + Compass) ────────────────────────────────
   g.waitSystem = new WaitSystem();

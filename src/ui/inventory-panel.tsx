@@ -38,14 +38,33 @@ export interface InventoryState {
   detail(item: Item): string;
 }
 
-/** What clicking an item does, shown under its description ("" if nothing). */
-export function itemHint(s: InventoryState, item: Item): string {
-  if (s.isConsumable(item)) return "[Click to Use]";
-  if (item.slot) return "[Click to Equip]"; // bag gear; worn gear is in the Equipped list
-  return "";
+/** What an item does and weighs: "Damage 10 · Weight 3.5 · Value 80" (heals, armour, …). */
+export function itemFacts(item: Item): string {
+  const st = (item.stats ?? {}) as Record<string, unknown>;
+  const n = (k: string) => (typeof st[k] === "number" && (st[k] as number) > 0 ? (st[k] as number) : 0);
+  const facts: string[] = [];
+  if (n("damage")) facts.push(`Damage ${n("damage")}`);
+  if (n("armor")) facts.push(`Armour ${n("armor")}`);
+  if (n("heal")) facts.push(`Restores ${n("heal")} health`);
+  if (n("magicka")) facts.push(`Restores ${n("magicka")} magicka`);
+  if (n("stamina")) facts.push(`Restores ${n("stamina")} stamina`);
+  if (n("nutrition")) facts.push("Food");
+  const ench = st.enchantment as { magnitude?: number } | undefined;
+  if (ench && typeof ench.magnitude === "number") facts.push(`Enchanted (+${ench.magnitude})`);
+  if (typeof item.weight === "number" && item.weight > 0) facts.push(`Weight ${Math.round(item.weight * 10) / 10}`);
+  if (n("value")) facts.push(`Value ${n("value")}`);
+  return facts.join(" · ");
 }
 
-export function InventoryPanel(p: { state: InventoryState; onItem(item: Item): void; onClose(): void }) {
+/** What clicking an item does, shown under its description ("" if nothing). */
+export function itemHint(s: InventoryState, item: Item): string {
+  const drop = "Shift+click to drop";
+  if (s.isConsumable(item)) return `[Click to Use] · ${drop}`;
+  if (item.slot) return `[Click to Equip] · ${drop}`; // bag gear; worn gear is in the Equipped list
+  return drop;
+}
+
+export function InventoryPanel(p: { state: InventoryState; onItem(item: Item): void; onDrop?(item: Item): void; onClose(): void }) {
   const s = p.state;
   const [shown, setShown] = useState<Item | null>(null);
   const items = s.items; // all of them: past twenty (an overfull bag) the grid grows a row
@@ -59,10 +78,13 @@ export function InventoryPanel(p: { state: InventoryState; onItem(item: Item): v
             return (
               <li key={item.instanceId ?? item.id}>
                 <button type="button" class="inventory__slot"
-                  aria-disabled={!usable} aria-label={`${item.name}${item.quantity > 1 ? `, ${item.quantity}` : ""}`}
+                  aria-label={`${item.name}${item.quantity > 1 ? `, ${item.quantity}` : ""}`}
                   onMouseEnter={() => setShown(item)} onFocus={() => setShown(item)}
                   onMouseLeave={() => setShown((cur) => (cur === item ? null : cur))}
-                  onClick={() => { if (usable) p.onItem(item); }}>
+                  onClick={(e) => {
+                    if (e.shiftKey && p.onDrop) { p.onDrop(item); return; }
+                    if (usable) p.onItem(item);
+                  }}>
                   <span class="inventory__glyph" aria-hidden="true">{getItemIcon(item)}</span>
                   <span class="inventory__name">{item.name}</span>
                   {item.quantity > 1 && <span class="inventory__qty">{item.quantity}</span>}
@@ -80,6 +102,7 @@ export function InventoryPanel(p: { state: InventoryState; onItem(item: Item): v
               <>
                 <h3 class="inventory__detail-name">{current.name}</h3>
                 <p class="inventory__detail-text">{current.description}</p>
+                {itemFacts(current) && <p class="inventory__detail-meta">{itemFacts(current)}</p>}
                 <p class="inventory__detail-meta">Quantity {current.quantity}{s.detail(current)}</p>
                 {itemHint(s, current) && <p class="inventory__hint">{itemHint(s, current)}</p>}
               </>
@@ -127,7 +150,7 @@ export function InventoryPanel(p: { state: InventoryState; onItem(item: Item): v
 /** Opened, updated and closed by the UI manager. */
 export class InventoryPanelView {
   private readonly _host = new PanelHost();
-  private _handlers: { onItem(item: Item): void; onClose(): void } | null = null;
+  private _handlers: { onItem(item: Item): void; onDrop?(item: Item): void; onClose(): void } | null = null;
 
   constructor(private readonly _state: () => InventoryState) {}
 
@@ -135,7 +158,7 @@ export class InventoryPanelView {
     return this._handlers !== null;
   }
 
-  public open(handlers: { onItem(item: Item): void; onClose(): void }): void {
+  public open(handlers: { onItem(item: Item): void; onDrop?(item: Item): void; onClose(): void }): void {
     this._handlers = handlers;
     this.render();
   }
@@ -143,7 +166,7 @@ export class InventoryPanelView {
   /** Redraw from the current state (no-op while closed). */
   public render(): void {
     const h = this._handlers;
-    if (h) this._host.show(<InventoryPanel state={this._state()} onItem={h.onItem} onClose={h.onClose} />);
+    if (h) this._host.show(<InventoryPanel state={this._state()} onItem={h.onItem} onDrop={h.onDrop} onClose={h.onClose} />);
   }
 
   public close(): void {

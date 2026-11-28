@@ -162,12 +162,14 @@ export class QuickSlotHUD {
     const oldQty = cell.querySelector(".quickslot-hud__qty-badge");
     if (oldQty) oldQty.remove();
 
-    if (snap.itemId === null) {
+    if (snap.itemId === null || !snap.itemName) {
+      // Empty, or bound to something there's none of left: an empty slot (it
+      // fills again when more is picked up).
       if (iconEl) iconEl.remove();
       if (nameEl) nameEl.textContent = "—";
       cell.classList.add("is-empty");
-      cell.setAttribute("aria-label", `Quick slot ${key}: empty`);
-      cell.setAttribute("data-item-id", "");
+      cell.setAttribute("aria-label", snap.itemId === null ? `Quick slot ${key}: empty` : `Quick slot ${key}: none left`);
+      cell.setAttribute("data-item-id", snap.itemId ?? "");
     } else {
       if (!iconEl && nameEl) {
         iconEl = document.createElement("span");

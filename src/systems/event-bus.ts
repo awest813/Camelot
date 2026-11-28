@@ -166,6 +166,8 @@ export interface GameEvents {
   // ── The player's choices in the HUD panels (UIManager) ──────────────────
   "ui:skillPurchase": { treeIndex: number; skillIndex: number };
   "ui:inventoryItemClick": { item: Item };
+  /** Shift+click in the pack: drop one of it at the player's feet. */
+  "ui:inventoryItemDrop": { item: Item };
   "ui:inventoryClosed": Record<string, never>;
   "ui:waitConfirm": { hours: number };
   "ui:attributeSpend": { name: AttributeName };

@@ -246,6 +246,7 @@ export class UIManager {
     if (visible) {
       this._inventory.open({
         onItem: (item) => this.events?.emit("ui:inventoryItemClick", { item }),
+        onDrop: (item) => this.events?.emit("ui:inventoryItemDrop", { item }),
         onClose: () => this._closedByPlayer("inventory", () => this.toggleInventory(false)),
       });
     } else {

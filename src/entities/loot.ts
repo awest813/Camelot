@@ -69,3 +69,21 @@ export class Loot {
       this.physicsAggregate.dispose();
   }
 }
+
+/**
+ * Drop one of a pack item at the player's feet, a little ahead (it can be
+ * picked up again like any loot). Returns false if it wasn't in the pack.
+ */
+export function dropFromPack(
+  scene: Scene,
+  from: { position: Vector3; getDirection(axis: Vector3): Vector3 },
+  pack: { removeInstance(item: Item, amount?: number): boolean },
+  item: Item,
+): boolean {
+  const one: Item = { ...item, quantity: 1, ...(item.stats ? { stats: { ...item.stats } } : {}) };
+  if (!pack.removeInstance(item, 1)) return false;
+  const ahead = from.getDirection(Vector3.Forward());
+  const at = new Vector3(from.position.x + ahead.x * 1.2, from.position.y - 0.6, from.position.z + ahead.z * 1.2);
+  new Loot(scene, at, one);
+  return true;
+}

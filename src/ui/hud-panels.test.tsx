@@ -125,7 +125,7 @@ describe("InventoryPanelView", () => {
     await Promise.resolve();
     slots[0].focus();
     await new Promise((r) => setTimeout(r, 0));
-    expect(document.querySelector(".inventory__hint")?.textContent).toBe("[Click to Equip]");
+    expect(document.querySelector(".inventory__hint")?.textContent).toBe("[Click to Equip] · Shift+click to drop");
     for (const b of slots) b.click();
     expect(clicked, "the rock does nothing").toEqual(["sword", "potion"]);
     expect(document.querySelector(".inventory__stat--health dd")!.textContent).toBe("10 / 10");
@@ -138,5 +138,23 @@ describe("InventoryPanelView", () => {
     expect(view.isOpen).toBe(true);
     view.close();
     expect(view.isOpen).toBe(false);
+  });
+
+  it("Shift+click drops instead of using; the detail says what an item does and weighs", async () => {
+    const { InventoryPanelView } = await import("./inventory-panel");
+    const sword = { id: "sword", name: "Iron Sword", description: "", stackable: false, quantity: 1, slot: "mainHand", weight: 3.5, stats: { damage: 10, value: 80 } } as never;
+    const dropped: string[] = [], used: string[] = [];
+    const view = new InventoryPanelView(() => ({
+      items: [sword], equippedIds: new Set<string>(), stats: [], equipment: [], isConsumable: () => false, detail: () => "",
+    }));
+    view.open({ onItem: (i) => used.push((i as { id: string }).id), onDrop: (i) => dropped.push((i as { id: string }).id), onClose: () => {} });
+    const slot = document.querySelector<HTMLButtonElement>("button.inventory__slot")!;
+    slot.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }));
+    expect(dropped).toEqual(["sword"]);
+    expect(used).toEqual([]);
+    slot.focus();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(Array.from(document.querySelectorAll(".inventory__detail-meta")).map((e) => e.textContent)).toContain("Damage 10 · Weight 3.5 · Value 80");
+    view.close();
   });
 });
