@@ -168,9 +168,14 @@ export interface EnchantingSaveState {
 const WEAPON_SLOTS = new Set(["mainHand", "offHand"]);
 const ARMOR_SLOTS  = new Set(["head", "chest", "legs", "feet"]);
 
-/** Returns the enchantment category for a given equip slot, or null if not enchantable. */
-export function getItemEnchantmentCategory(slot: string | undefined): EnchantmentCategory | null {
+/**
+ * Returns the enchantment category for a given equip slot, or null if not
+ * enchantable. An off-hand item that gives armour (a shield) takes armour
+ * enchantments: a blade's fire would do nothing on it.
+ */
+export function getItemEnchantmentCategory(slot: string | undefined, stats?: { armor?: number }): EnchantmentCategory | null {
   if (!slot) return null;
+  if (slot === "offHand" && (stats?.armor ?? 0) > 0) return "armor";
   if (WEAPON_SLOTS.has(slot)) return "weapon";
   if (ARMOR_SLOTS.has(slot))  return "armor";
   return null;
@@ -278,7 +283,7 @@ export class EnchantingSystem {
    */
   public getEnchantableItems(): Item[] {
     return this._inventory.items.filter(item => {
-      if (!getItemEnchantmentCategory(item.slot)) return false;
+      if (!getItemEnchantmentCategory(item.slot, item.stats)) return false;
       // Skip already-enchanted items (only one enchantment per item)
       if (item.stats?.enchantment) return false;
       return true;
@@ -318,7 +323,7 @@ export class EnchantingSystem {
     const item = this._inventory.items[itemIndex];
 
     // Validate item is enchantable
-    const category = getItemEnchantmentCategory(item.slot);
+    const category = getItemEnchantmentCategory(item.slot, item.stats);
     if (!category) {
       this._ui.showNotification(`${item.name} cannot be enchanted.`, 2000);
       return null;
@@ -358,6 +363,10 @@ export class EnchantingSystem {
       const prev = (updatedStats[effectDef.statField] as number | undefined) ?? 0;
       updatedStats[effectDef.statField] = prev + magnitude;
     }
+    // An enchanted piece is worth more: about half the vessel spent on it,
+    // plus a little for the strength of the spell (never the vessel's whole
+    // worth, so enchanting to sell isn't a mint).
+    updatedStats.value = ((updatedStats.value as number | undefined) ?? 0) + Math.round(gemDef.value / 2 + magnitude * 2);
 
     // Rename item with the enchantment prefix
     const newName = `${effectDef.namePrefix} ${item.name}`;

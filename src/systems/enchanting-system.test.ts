@@ -323,3 +323,13 @@ describe("EnchantingSystem — saves from before the rename", () => {
     expect(system.getVesselCount("pewter")).toBe(2);
   });
 });
+
+import { getItemEnchantmentCategory as catOf } from "./enchanting-system";
+describe("enchantment category", () => {
+  it("a shield takes armour enchantments; an off-hand blade takes weapon ones", () => {
+    expect(catOf("offHand", { armor: 12 })).toBe("armor");
+    expect(catOf("offHand", { armor: 0 })).toBe("weapon");
+    expect(catOf("mainHand")).toBe("weapon");
+    expect(catOf("chest")).toBe("armor");
+  });
+});

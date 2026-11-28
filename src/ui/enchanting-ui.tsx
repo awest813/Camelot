@@ -59,7 +59,7 @@ export function EnchantingPanel(p: EnchantingPanelProps) {
           <h3 class="craft-panel__section-title">Items</h3>
           {items.length === 0 && <p class="craft-panel__empty">No enchantable items</p>}
           {items.map((item) => {
-            const cat = getItemEnchantmentCategory(item.slot) ?? "item";
+            const cat = getItemEnchantmentCategory(item.slot, item.stats) ?? "item";
             return (
               <button key={item.id} type="button" class="craft-panel__row" aria-pressed={item.id === s.itemId}
                 aria-label={`Item: ${item.name}`} onClick={() => p.onItem(item)}>
@@ -148,7 +148,7 @@ export class EnchantingUI {
       this._sel = { ...this._sel, itemId: null, category: null, effectId: null };
       return;
     }
-    const category = getItemEnchantmentCategory(item.slot);
+    const category = getItemEnchantmentCategory(item.slot, item.stats);
     const prev = this._sel.effectId ? this._system.getEffectDefinitions().find((e) => e.id === this._sel.effectId) : null;
     // An effect the new item's kind can't take is dropped.
     this._sel = { ...this._sel, itemId: item.id, category, effectId: prev && prev.category !== category ? null : this._sel.effectId };
