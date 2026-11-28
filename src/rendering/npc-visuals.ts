@@ -152,8 +152,9 @@ export class NpcVisuals {
       rig.setPaused(far && !npc.isDead);
       if (far) continue;
       // Fighters track the player; so does whoever the player is talking to.
+      if (npc.attention > 0) npc.attention = Math.max(0, npc.attention - dt);
       const engaged = !npc.isDead
-        && (npc.isAggressive || npc.aiState === AIState.ALERT || npc.isAttackTelegraphing || npc.isInDialogue);
+        && (npc.isAggressive || npc.aiState === AIState.ALERT || npc.isAttackTelegraphing || npc.isInDialogue || npc.attention > 0);
       rig.update(dt, npc.mesh.position, engaged ? playerPos : null);
     }
   }

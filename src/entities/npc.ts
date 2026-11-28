@@ -319,6 +319,8 @@ export class NPC {
 
   /** Voice profile identifier (set from archetype on spawn). */
   public voiceType: string = "neutral";
+  /** Seconds left looking at the player (a passing greeting); the visuals turn the body to them. */
+  public attention = 0;
 
   /** Behavioral personality tags (set from archetype on spawn). */
   public personalityTraits: string[] = [];

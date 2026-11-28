@@ -79,6 +79,7 @@ export class GreetingsFeature implements Feature {
         }
         if (!near) return;
         lastGreeted.set(near, now);
+        near.attention = 2.5; // turns to you as they speak
         quietFor = BETWEEN;
         const world = s.tryGet(WorldStateKey);
         const line = greetingFor({

@@ -39,10 +39,12 @@ function setup(npcs: ReturnType<typeof npc>[]) {
 
 describe("GreetingsFeature", () => {
   it("the nearest calm passer-by greets you, now and then; bandits and the far-off don't", () => {
-    const t = setup([npc("Miller", 2), npc("Bandit", 1, { hostileOnSight: true }), npc("Far", 30)]);
+    const miller = npc("Miller", 2);
+    const t = setup([miller, npc("Bandit", 1, { hostileOnSight: true }), npc("Far", 30)]);
     t.live(1);
     expect(t.notes).toHaveLength(1);
     expect(t.notes[0]).toMatch(/^Miller: "/);
+    expect((miller as { attention?: number }).attention, "turns to you as they speak").toBeGreaterThan(0);
     t.live(60);
     expect(t.notes, "not every step: the same person waits a good while").toHaveLength(1);
     t.live(120);
