@@ -26,7 +26,8 @@ import type { BarterSystem } from "../../systems/barter-system";
 import type { ShopSystem } from "../../systems/shop-system";
 import type { ContainerSystem } from "../../systems/container-system";
 import type { Item } from "../../systems/inventory-system";
-import { FeedbackKey, LawKey, ModalKey, PurseKey, SkillsKey, VillagesKey, declareStateless } from "../services";
+import { FeedbackKey, LawKey, ModalKey, PurseKey, SkillsKey, VillagesKey, ownSave } from "../services";
+import { OncePerDay } from "../../systems/once-per-day";
 
 const DEFAULT_MERCHANT = "merchant_01";
 
@@ -76,13 +77,25 @@ export class TradeFeature implements Feature {
   private _pending: { merchantId: string; npcName: string | null } | null = null;
   /** "Surely you can do better?" asked in conversation: settled once it ends. */
   private _haggle: string | null = null;
-  /** The game day each shop was last haggled with (once a day; not saved). */
-  private readonly _haggled = new Map<string, number>();
+  /** Each shop's haggle, once a game day (saved, so a reload doesn't reset it). */
+  private readonly _haggled = new OncePerDay();
+  /** Persuasion for a conversation: once a game day per person, not per greeting (saved). */
+  private readonly _spoken = new OncePerDay();
   private _haggleRoll: () => number = () => 0.5;
   private _s: ServiceRegistry | null = null;
 
   public install(ctx: FeatureContext): void {
-    declareStateless(ctx, "merchant stock and gold belong to the barter and restock systems, which the save system saves; a shop's disposition is the persuasion system's; the once-a-day haggle mark is not kept");
+    // (Merchant stock and gold are the barter and restock systems', which the
+    // save system saves; a shop's disposition is the persuasion system's.)
+    ownSave(ctx, {
+      key: "trade",
+      save: () => ({ haggled: this._haggled.toJSON(), spoken: this._spoken.toJSON() }),
+      load: (data) => {
+        const d = data as { haggled?: unknown; spoken?: unknown } | undefined;
+        this._haggled.load(d?.haggled);
+        this._spoken.load(d?.spoken);
+      },
+    });
     const haggleRng = ctx.kernel.rng.stream("haggle");
     this._haggleRoll = () => haggleRng.next();
     const s = ctx.kernel.services;
@@ -143,6 +156,11 @@ export class TradeFeature implements Feature {
 
     // Every deal struck teaches a little Persuasion.
     ctx.on("barter:transaction", () => s.tryGet(SkillsKey)?.gainXP("speechcraft", 2));
+    // So does talking with someone, once a day each.
+    ctx.on("dialogue:started", ({ npcName }) => {
+      const now = s.tryGet(LawKey)?.now();
+      if (now !== undefined && this._spoken.take(npcName, now)) s.tryGet(SkillsKey)?.gainXP("speechcraft", 8);
+    });
     ctx.on("dialogue:action", ({ eventId, npcName, payload }) => {
       if (eventId !== "barter:open") return;
       if (this.barterPanel.isVisible) this._closeBarter();
@@ -192,12 +210,10 @@ export class TradeFeature implements Feature {
     if (!base || !s) return;
     const law = s.get(LawKey), feedback = s.get(FeedbackKey), skills = s.tryGet(SkillsKey);
     const shop = this._shopHere(base);
-    const day = Math.floor(law.now() / (24 * 60));
-    if (this._haggled.get(shop) === day) {
+    if (!this._haggled.take(shop, law.now())) {
       feedback.notify("\"I've heard your patter once today. The prices stand.\"", 2600);
       return;
     }
-    this._haggled.set(shop, day);
     const speech = skills?.level("speechcraft") ?? 20;
     const before = law.persuasion.getDisposition(shop);
     const r = law.persuasion.attemptPersuasionAction(shop, speech, "admire", this._haggleRoll());

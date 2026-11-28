@@ -12,4 +12,16 @@ export class OncePerDay {
     this._lastDay.set(key, day);
     return true;
   }
+
+  /** For a save: each key and the game day it last had its turn. */
+  public toJSON(): Record<string, number> {
+    return Object.fromEntries([...this._lastDay].sort(([a], [b]) => (a < b ? -1 : 1)));
+  }
+
+  /** From a save (anything not a key → day is ignored). */
+  public load(data: unknown): void {
+    this._lastDay.clear();
+    if (!data || typeof data !== "object") return;
+    for (const [k, d] of Object.entries(data)) if (typeof d === "number") this._lastDay.set(k, d);
+  }
 }

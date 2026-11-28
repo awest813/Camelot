@@ -96,7 +96,7 @@ export function setupCoreSystems(g: Game): void {
   g.frameworkRuntime   = new FrameworkRuntime({ ...frameworkBaseContent, quests: [...frameworkBaseContent.quests, ...STARTER_QUESTS] }, {
     inventoryCapacity: g.inventorySystem.maxCapacity,
     fetchImpl: (url: string) => fetch(url),
-    skillLevelProvider: (skillId: string) => g.skillTreeSystem.getSkillRank(skillId),
+    skillLevelProvider: (skillId: string) => g.skillTreeSystem.getSkillRank(skillId) || (g.skillProgressionSystem?.getSkill(skillId as never)?.level ?? 0), // a tree rank, else a skill (speechcraft, blade…)
     // Dialogue chance rolls come from a seeded stream (the kernel is built later).
     random: () => g.kernel.rng.stream("dialogue").next(),
   });
