@@ -1822,6 +1822,23 @@ describe('CombatSystem', () => {
         expect(calls[0][3].owner).toBe(mockNpcs[0]);
     });
 
+    it('an archer a few paces off shoots rather than striking instantly (its range is how far it shoots)', () => {
+        const fireNpcArrow = vi.fn(() => true);
+        combatSystem.setProjectileSystem({ fireNpcArrow } as any);
+        mockNpcs[0].aiState = 'ATTACK';
+        mockNpcs[0].attackRange = 16;
+        mockNpcs[0].attackWindup = 0.2;
+        mockNpcs[0].attackTimer = 0;
+        mockNpcs[0].attackDamage = 20;
+        mockNpcs[0].mesh.position = new Vector3(0, 0, 6); // well inside 70% of 16
+        mockNpcs[0].npcAttackArchetype = 'ranged';
+        mockPlayer.health = 100;
+        combatSystem.updateNPCAI(0.016);
+        combatSystem.updateNPCAI(0.25);
+        expect(mockPlayer.health).toBe(100);
+        expect(fireNpcArrow).toHaveBeenCalledOnce();
+    });
+
     it('magic NPC beyond melee reach fires a bolt that bypasses armor', () => {
         const fireNpcArrow = vi.fn(() => true);
         combatSystem.setProjectileSystem({ fireNpcArrow } as any);
@@ -2247,6 +2264,18 @@ describe('CombatSystem', () => {
 
         combatSystem.powerAttack();
         expect(mockUI.showNotification).toHaveBeenCalledWith('Execution!', 1000);
+    });
+
+    it('an NPC shot from beyond its usual leash hunts the shooter instead of walking home', () => {
+        mockNpcs[0].aiState = 'IDLE';
+        mockNpcs[0].isDead = false;
+        mockNpcs[0].aggroRange = 10;
+        mockNpcs[0].mesh.position = new Vector3(0, 0, 28); // past 2 × aggro (20)
+        combatSystem.notifyHostileHit(mockNpcs[0], 12);
+        expect(mockNpcs[0].aiState).toBe('CHASE');
+        combatSystem.updateNPCAI(0.1);
+        expect(mockNpcs[0].aiState).toBe('CHASE');
+        expect(mockNpcs[0].lastKnownPlayerPos).toBeTruthy();
     });
 
     it('notifyHostileHit fires onNpcDamaged and transitions to CHASE with pack aggro', () => {

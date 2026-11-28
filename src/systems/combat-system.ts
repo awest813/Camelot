@@ -20,6 +20,11 @@ const MAGIC_DAMAGE = 20;
 
 // ─── Combat constants ──────────────────────────────────────────
 
+/** How long, and how far, an NPC hunts a player who struck it. */
+const HUNT_SECONDS = 15;
+const HUNT_RANGE = 70;
+/** How close an archer or caster must be to strike in hand rather than shoot. */
+const RANGED_NPC_MELEE_REACH = 2.5;
 /** Block damage reduction fraction at block skill 0. */
 const BLOCK_SKILL_REDUCTION_BASE = 0.5;
 /** Maximum block damage reduction fraction (at block skill 100). */
@@ -617,7 +622,12 @@ export class CombatSystem {
    */
   public notifyHostileHit(npc: NPC, damage: number): void {
     this.events?.emit("combat:npcDamaged", { npc, damage });
-    if (!npc.isDead && npc.aiState !== AIState.CHASE && npc.aiState !== AIState.ATTACK) {
+    if (npc.isDead) return;
+    // Struck, it knows where from: it hunts the shooter, past its usual leash.
+    npc.huntTimer = HUNT_SECONDS;
+    const at = this.player.camera.position;
+    if (npc.lastKnownPlayerPos) npc.lastKnownPlayerPos.copyFrom(at); else npc.lastKnownPlayerPos = at.clone();
+    if (npc.aiState !== AIState.CHASE && npc.aiState !== AIState.ATTACK) {
       this._transitionTo(npc, AIState.CHASE);
     }
   }
@@ -1442,7 +1452,10 @@ export class CombatSystem {
     }
 
     const aggroRangeSq = npc.aggroRange * npc.aggroRange;
-    const deaggroRangeSq = 4 * aggroRangeSq; // (2 * aggroRange)²
+    // (2 * aggroRange)², or far wider while hunting one who struck it.
+    const hunting = npc.huntTimer > 0;
+    if (hunting) npc.huntTimer = Math.max(0, npc.huntTimer - deltaTime);
+    const deaggroRangeSq = hunting ? Math.max(4 * aggroRangeSq, HUNT_RANGE * HUNT_RANGE) : 4 * aggroRangeSq;
 
     const engage = this._getAttackEngageRange(npc);
     const engageSq = engage * engage;
@@ -1460,9 +1473,9 @@ export class CombatSystem {
       distSq = Number.POSITIVE_INFINITY;
     }
 
-    // Track the player's last known world position any time they are within aggro range.
-    // Uses copyFrom to avoid frequent Vector3 allocations.
-    if (distSq <= aggroRangeSq) {
+    // Track the player's last known world position any time they are within
+    // aggro range (or being hunted). Uses copyFrom to avoid allocations.
+    if (distSq <= aggroRangeSq || (hunting && distSq <= deaggroRangeSq)) {
       if (!npc.lastKnownPlayerPos) {
         npc.lastKnownPlayerPos = playerPos.clone();
       } else {
@@ -1883,8 +1896,13 @@ export class CombatSystem {
       return;
     }
 
-    const strikeRange = npc.attackRange * npc.dodgeWindowRangeMultiplier;
     const npcArchetype = npc.npcAttackArchetype ?? "melee";
+    // An archer or caster strikes in hand only at arm's length; anywhere past
+    // that it looses a real shot (seen, dodged, stopped by walls). Its
+    // attack range is how far it shoots, not how far it reaches.
+    const strikeRange = npcArchetype === "melee"
+      ? npc.attackRange * npc.dodgeWindowRangeMultiplier
+      : Math.min(RANGED_NPC_MELEE_REACH, npc.attackRange * npc.dodgeWindowRangeMultiplier);
     // Ranged/magic attackers fire a projectile past melee reach instead of
     // whiffing — provided a projectile system is attached.  Without one
     // (or past their own attack range) they miss exactly like melee.

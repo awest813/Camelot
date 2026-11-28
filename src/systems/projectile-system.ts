@@ -371,6 +371,12 @@ export class ProjectileSystem {
     return true;
   }
 
+  /** Lower a drawn bow without loosing (a menu took the player's hands). */
+  public cancelDraw(): void {
+    this._isDrawing = false;
+    this._drawProgress = 0;
+  }
+
   /**
    * Release the drawn arrow.  Fires with damage scaled by current draw progress.
    * Releases below BOW_MIN_DRAW are silently cancelled.

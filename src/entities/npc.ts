@@ -335,6 +335,12 @@ export class NPC {
   public disarmTimer: number = 0;
   /** Seconds left of a calming spell (Hush): the NPC does not fight the player. */
   public pacifiedTimer: number = 0;
+  /**
+   * Seconds the NPC keeps hunting a player who struck it (from a distance,
+   * too): it knows where the blow came from and doesn't give up at the
+   * usual leash. Refreshed by each hit.
+   */
+  public huntTimer: number = 0;
   /** What the NPC was doing when it died (its state is reset to IDLE on death). */
   public stateAtDeath: AIState | null = null;
 

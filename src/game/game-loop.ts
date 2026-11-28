@@ -52,7 +52,7 @@ export function updateGameplayStep(g: Game, deltaTime: number): void {
         "sneak", deltaTime * SNEAK_XP_PER_SECOND,
       );
     }
-  }
+  } else if (g.combatSystem.isBlocking || g.projectileSystem.isDrawing) { g.combatSystem.endBlock(); g.projectileSystem.cancelDraw(); } // a menu took the player's hands
 
   g.projectileSystem.update(deltaTime);
   g.spellSystem.update(deltaTime);

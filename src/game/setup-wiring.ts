@@ -81,7 +81,8 @@ export function wireGameplay(g: Game): void {
 
   // Input handling for combat
   g.scene.onPointerObservable.add((pointerInfo) => {
-      if (isCombatInputBlocked(g)) return;
+      // A button let go while a menu has the player still lets go of the guard (and lowers the bow, unloosed).
+      if (isCombatInputBlocked(g)) { if (pointerInfo.type === PointerEventTypes.POINTERUP) { g._inputAdapter.handlePointerEvent(pointerInfo.event.button, "up"); if (pointerInfo.event.button === 0) g.projectileSystem.cancelDraw(); } return; }
 
       if (pointerInfo.type === PointerEventTypes.POINTERDOWN) {
           g._inputAdapter.handlePointerEvent(pointerInfo.event.button, "down");
