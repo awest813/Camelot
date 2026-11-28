@@ -245,9 +245,9 @@ export class PlayerLevelSystem {
     // If no class has been chosen every skill is treated as non-major.
     if (!this._classSystem) return;
 
-    if (this._levelUpPending) return; // already waiting for confirmation
-
+    // Counted even while a level-up waits: the extra carry on to the next.
     this._majorLevelUpsThisLevel++;
+    if (this._levelUpPending) return;
 
     if (this._majorLevelUpsThisLevel >= MAJOR_LEVELUPS_REQUIRED) {
       this._levelUpPending = true;
@@ -287,11 +287,16 @@ export class PlayerLevelSystem {
 
     // Advance character level and reset per-level counters.
     this._characterLevel++;
-    this._majorLevelUpsThisLevel = 0;
+    // Major-skill gains made while the level-up waited count toward the next.
+    this._majorLevelUpsThisLevel = Math.max(0, this._majorLevelUpsThisLevel - MAJOR_LEVELUPS_REQUIRED);
     this._attributeLevelUpCounts = makeEmptyAttributeCounts();
     this._levelUpPending = false;
 
     this.onLevelUpComplete?.(this._characterLevel);
+    if (this._majorLevelUpsThisLevel >= MAJOR_LEVELUPS_REQUIRED) {
+      this._levelUpPending = true;
+      this.onLevelUpReady?.(this.availableBonuses);
+    }
     return true;
   }
 

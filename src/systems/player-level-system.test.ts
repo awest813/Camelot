@@ -37,8 +37,9 @@ function levelSkillNTimes(
   times: number,
 ) {
   for (let i = 0; i < times; i++) {
-    // Gain enough XP to guarantee at least one level-up each iteration.
-    skills.gainXP(skillId, 10_000);
+    // Exactly what the next level needs: one level-up each time.
+    const s = skills.getSkill(skillId)!;
+    skills.gainXP(skillId, s.xpToNext - s.xp);
   }
 }
 
@@ -323,6 +324,14 @@ describe("PlayerLevelSystem — confirmLevelUp", () => {
     const { pls } = setupPendingLevelUp();
     pls.confirmLevelUp("strength", "endurance", "agility");
     expect(pls.majorLevelUpsThisLevel).toBe(0);
+  });
+
+  it("major-skill gains made while the level-up waited carry on to the next", () => {
+    const { pls, skills } = setupPendingLevelUp();
+    levelSkillNTimes(skills, "blade", 3);
+    pls.confirmLevelUp("strength", "endurance", "agility");
+    expect(pls.majorLevelUpsThisLevel).toBe(3);
+    expect(pls.levelUpPending).toBe(false);
   });
 
   it("fires onLevelUpComplete with the new character level", () => {

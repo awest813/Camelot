@@ -32,7 +32,7 @@
  */
 
 import type { TimeSystem }               from "./time-system";
-import type { SkillProgressionSystem, ProgressionSkillId } from "./skill-progression-system";
+import { skillName, type SkillProgressionSystem, type ProgressionSkillId } from "./skill-progression-system";
 import type { CrimeSystem }              from "./crime-system";
 
 // ── Constants ──────────────────────────────────────────────────────────────────
@@ -144,6 +144,7 @@ export class JailSystem {
 
     // Apply skill loss
     let skillLoss = 0;
+    const rusted: string[] = [];
     if (skillSystem) {
       const totalLoss = hoursServed * SKILL_LOSS_PER_HOUR;
       // Integer floor per skill; sentences shorter than 14 hours (< 7 levels total)
@@ -158,6 +159,7 @@ export class JailSystem {
           if (lost > 0) {
             skillSystem.setSkillLevel(skillId, newLevel);
             skillLoss += lost;
+            rusted.push(`${skillName(skillId)} −${lost}`);
           }
         }
       }
@@ -169,7 +171,7 @@ export class JailSystem {
     // Record
     this._records.push({ factionId, bounty, hoursServed, skillLoss, timestamp: gameTimeMinutes });
 
-    const skillMsg = skillLoss > 0 ? ` Lost ${skillLoss} skill levels.` : "";
+    const skillMsg = skillLoss > 0 ? ` Your skills rusted: ${rusted.join(", ")}.` : "";
     return {
       ok:          true,
       hoursServed,
