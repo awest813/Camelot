@@ -98,6 +98,9 @@ export interface StartingAreaDeps {
 export function seedStartingArea(d: StartingAreaDeps): void {
   const guard = new NPC(d.scene, new Vector3(...STARTER_GUARD.at), STARTER_GUARD.name);
   guard.patrolPoints = STARTER_GUARD.patrol.map((p) => new Vector3(...p));
+  // The village's own guard: talks (the starter quest asks you to), and being
+  // seen by him isn't a fight (a body is hostile on sight unless told otherwise).
+  guard.hostileOnSight = false;
   d.addNpc(guard);
   d.guardSchedule(guard);
 

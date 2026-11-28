@@ -58,6 +58,19 @@ describe("InteractionSystem", () => {
     expect(ui.showNotification).not.toHaveBeenCalled();
   });
 
+  it("stances: a guard walking home talks; a calm bandit won't; a fleeing villager won't stop", async () => {
+    const { npcStance } = await import("./interaction-system");
+    const { AIState } = await import("../entities/npc");
+    expect(npcStance({ isAggressive: true, aiState: AIState.RETURN } as never), "back to post").toBeNull();
+    expect(npcStance({ isAggressive: false, hostileOnSight: true, aiState: AIState.IDLE } as never), "pacified bandit").toBe("wary");
+    expect(npcStance({ isAggressive: true, aiState: AIState.FLEE } as never)).toBe("fleeing");
+    expect(npcStance({ isAggressive: true, aiState: AIState.CHASE } as never)).toBe("hostile");
+    const bandit = { isAggressive: false, hostileOnSight: true, aiState: AIState.IDLE, key: "Bandit", displayName: "Bandit Chief", mesh: { name: "Bandit" } };
+    player.raycastForward.mockReturnValue({ pickedMesh: { metadata: { type: "npc", npc: bandit } } });
+    system.interact();
+    expect(dialogue.startDialogue, "no chat with a calmed bandit").not.toHaveBeenCalled();
+  });
+
   it("blocks dialogue with hostile NPCs", () => {
     const npc = { isAggressive: true, key: "Bandit", displayName: "Bandit", mesh: { name: "Bandit" } };
     player.raycastForward.mockReturnValue({

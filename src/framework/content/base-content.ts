@@ -351,7 +351,7 @@ export const frameworkBaseContent: RpgContentBundle = {
               id: "haggle",
               text: "Surely you can do better on the price?",
               endsDialogue: true,
-              effects: [{ type: "emit_event", eventId: "barter:haggle", payload: { merchantId: "merchant_general_01" } }],
+              effects: [{ type: "emit_event", eventId: "barter:haggle", payload: { merchantId: "merchant_general_01" } }, { type: "emit_event", eventId: "barter:open", payload: { merchantId: "merchant_general_01" } }],
             },
             {
               id: "rumors",
@@ -400,7 +400,7 @@ export const frameworkBaseContent: RpgContentBundle = {
               id: "haggle",
               text: "Surely you can do better on the price?",
               endsDialogue: true,
-              effects: [{ type: "emit_event", eventId: "barter:haggle", payload: { merchantId: "merchant_weapons_01" } }],
+              effects: [{ type: "emit_event", eventId: "barter:haggle", payload: { merchantId: "merchant_weapons_01" } }, { type: "emit_event", eventId: "barter:open", payload: { merchantId: "merchant_weapons_01" } }],
             },
             {
               id: "ask_repair",
@@ -417,11 +417,11 @@ export const frameworkBaseContent: RpgContentBundle = {
         {
           id: "repair_reply",
           speaker: "Weapons Dealer",
-          text: "Leave it on the counter. I charge by the condition — badly damaged pieces cost more to fix right.",
+          text: "I'm no smith. But there are repair hammers on my shelf: put one to your gear and it mends the most worn piece you wear.",
           choices: [
             {
               id: "trade",
-              text: "Fair enough. Let's see prices.",
+              text: "Then let's see your shelf.",
               endsDialogue: true,
               effects: [{ type: "emit_event", eventId: "barter:open", payload: { merchantId: "merchant_weapons_01" } }],
             },
@@ -449,7 +449,7 @@ export const frameworkBaseContent: RpgContentBundle = {
               id: "haggle",
               text: "Surely you can do better on the price?",
               endsDialogue: true,
-              effects: [{ type: "emit_event", eventId: "barter:haggle", payload: { merchantId: "merchant_armor_01" } }],
+              effects: [{ type: "emit_event", eventId: "barter:haggle", payload: { merchantId: "merchant_armor_01" } }, { type: "emit_event", eventId: "barter:open", payload: { merchantId: "merchant_armor_01" } }],
             },
             {
               id: "ask_light",
@@ -517,7 +517,7 @@ export const frameworkBaseContent: RpgContentBundle = {
               id: "haggle",
               text: "Surely you can do better on the price?",
               endsDialogue: true,
-              effects: [{ type: "emit_event", eventId: "barter:haggle", payload: { merchantId: "merchant_alchemist_01" } }],
+              effects: [{ type: "emit_event", eventId: "barter:haggle", payload: { merchantId: "merchant_alchemist_01" } }, { type: "emit_event", eventId: "barter:open", payload: { merchantId: "merchant_alchemist_01" } }],
             },
             {
               id: "ask_lore",
@@ -678,7 +678,7 @@ export const frameworkBaseContent: RpgContentBundle = {
               id: "haggle",
               text: "Surely you can do better on the price?",
               endsDialogue: true,
-              effects: [{ type: "emit_event", eventId: "barter:haggle", payload: { merchantId: "merchant_armor_01" } }],
+              effects: [{ type: "emit_event", eventId: "barter:haggle", payload: { merchantId: "merchant_armor_01" } }, { type: "emit_event", eventId: "barter:open", payload: { merchantId: "merchant_armor_01" } }],
             },
             {
               id: "leave",

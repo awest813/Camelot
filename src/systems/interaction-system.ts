@@ -1,7 +1,7 @@
 import { Scene } from "@babylonjs/core/scene";
 import { KeyboardEventTypes } from "@babylonjs/core/Events/keyboardEvents";
 import { Player } from "../entities/player";
-import type { NPC } from "../entities/npc";
+import { AIState, type NPC } from "../entities/npc";
 import { InventorySystem } from "./inventory-system";
 import { DialogueSystem } from "./dialogue-system";
 import type { StealthSystem } from "./stealth-system";
@@ -82,15 +82,13 @@ export class InteractionSystem {
       if (hit && hit.pickedMesh && hit.pickedMesh.metadata) {
           const metadata = hit.pickedMesh.metadata;
           if (metadata.type === 'npc') {
-              if (metadata.npc.isAggressive) {
-                  this.ui.setInteractionText(`${metadata.npc.displayName} is hostile`);
-              } else if (metadata.npc.isAsleep) {
-                  this.ui.setInteractionText(`${metadata.npc.displayName} is asleep`);
-              } else {
-                  const sneakPrompt = this._pickpocketPromptFor(metadata.npc);
-                  this.ui.setInteractionText(
-                      sneakPrompt ?? `[E] Talk to ${metadata.npc.displayName}`);
-              }
+              const npc = metadata.npc as NPC, stance = npcStance(npc);
+              const sneakPrompt = stance === null || stance === "wary" ? this._pickpocketPromptFor(npc) : null;
+              this.ui.setInteractionText(
+                  stance === "hostile" ? `${npc.displayName} is hostile`
+                  : stance === "fleeing" ? `${npc.displayName} is fleeing`
+                  : stance === "asleep" ? `${npc.displayName} is asleep`
+                  : sneakPrompt ?? (stance === "wary" ? `${npc.displayName} won't talk to you` : `[E] Talk to ${npc.displayName}`));
               this.ui.setCrosshairActive(true);
           } else if (metadata.type === 'activator' && typeof metadata.onActivate === 'function') {
               this.ui.setInteractionText(`[E] ${metadata.label ?? "Use"}`);
@@ -139,16 +137,19 @@ export class InteractionSystem {
       const metadata = hit.pickedMesh.metadata;
 
       if (metadata.type === 'npc') {
-          if (metadata.npc.isAggressive) {
+          const stance = npcStance(metadata.npc);
+          if (stance === "hostile") {
               this.ui.showNotification(`${metadata.npc.displayName} is hostile!`, 1500);
               return;
           }
-          // Asleep by their schedule: no talking (or pickpocketing) until they wake.
-          if (metadata.npc.isAsleep) return;
+          // Asleep by their schedule, or running: no talking (or pickpocketing).
+          if (stance === "asleep" || stance === "fleeing") return;
           if (this._pickpocketPromptFor(metadata.npc) && this.events) {
               this.events.emit("interact:pickpocket", { npc: metadata.npc });
               return;
           }
+          // Bandits, sentries and beasts don't talk, calmed or not.
+          if (stance === "wary") return;
           this.dialogueSystem.startDialogue(metadata.npc);
       } else if (metadata.type === 'activator' && typeof metadata.onActivate === 'function') {
           // Generic world activator: { type: 'activator', label, onActivate }.
@@ -194,4 +195,24 @@ export class InteractionSystem {
   private _raycast() {
     return this.player.raycastForward(3, true); // true to require isVisible
   }
+}
+
+/**
+ * How an NPC stands toward the player, for the look prompt and E:
+ *   hostile — after you (aggressive; not merely walking home from a chase);
+ *   fleeing — running from a fight;
+ *   wary    — one who'd fight on sight (a bandit, a sentry, a beast) but is
+ *             calm for now (pacified, unaware): no talk, though a pocket can
+ *             still be picked;
+ *   asleep;
+ *   null    — free to talk (a guard walking back to post is, once again).
+ */
+export function npcStance(npc: NPC): "hostile" | "fleeing" | "wary" | "asleep" | null {
+  if (npc.aiState === AIState.FLEE) return "fleeing";
+  // Aggressive is hostile, except on the way home after a chase (the flag
+  // lingers then: a guard back to its post is no longer after you).
+  if (npc.isAggressive && npc.aiState !== AIState.RETURN) return "hostile";
+  if (npc.hostileOnSight) return "wary";
+  if (npc.isAsleep) return "asleep";
+  return null;
 }
