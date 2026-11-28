@@ -32,7 +32,7 @@ export function updateGameplayStep(g: Game, deltaTime: number): void {
   g.kernel.phases.run("sim", deltaTime);
   g.combatSystem.update(deltaTime);
   // Slow Time squeezes the NPC AI clock (movement, telegraphs, strikes).
-  g.combatSystem.updateNPCAI(deltaTime * g.shouts.hostileTimeScale());
+  g.combatSystem.updateNPCAI(deltaTime * g.shouts.hostileTimeScale(), deltaTime);
 
   for (const npc of g.scheduleSystem.npcs) {
     if (npc.mesh.position.y < NPC_FALL_RECOVERY_Y && !npc.isDead) recoverFallenNpc(g, npc);

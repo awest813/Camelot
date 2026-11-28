@@ -101,7 +101,8 @@ export function installGameFeatures(game: Game): void {
         isTalkingTo: (npc) => npc.isInDialogue || npc.key === game._currentDialogueNpcName,
         byName: (name) => game.scheduleSystem.npcs.find((n) => n.key === name),
         all: () => game.scheduleSystem.npcs,
-        hostiles: () => actors.bodies([Aggressive], [Dead]),
+        // Foes by nature, or anyone fighting the player (a guard merely suspicious, returning or fleeing isn't one).
+        hostiles: () => actors.bodies([Aggressive], [Dead]).filter((n) => n.hostileOnSight || n.aiState === AIState.CHASE || n.aiState === AIState.ATTACK),
       });
       k.services.provide(WorldInfoKey, {
         get chunkSize() { return game.world.chunkSize; },

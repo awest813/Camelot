@@ -23,7 +23,8 @@ export function resolveSneakAttackMultiplier(
 ): number {
   if (!canSneak) return 1.0;
   const perk = Number.isFinite(perkMultiplier) ? perkMultiplier : 1.0;
-  return Math.max(BASE_SNEAK_ATTACK_MULTIPLIER, perk);
+  // Silent Death (perk ×2) doubles the sneak attack, as it says.
+  return BASE_SNEAK_ATTACK_MULTIPLIER * Math.max(1, perk);
 }
 
 /**

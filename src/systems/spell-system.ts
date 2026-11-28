@@ -597,7 +597,7 @@ export class SpellSystem {
         }
 
         for (const npc of this._npcs) {
-          if (npc.isDead) continue;
+          if (npc.isDead || npc.mesh.isEnabled?.() === false) continue; // (indoors: out of the blast)
           const dist = Vector3.Distance(npc.mesh.position, impactPoint);
           if (dist <= spell.aoeRadius) {
             const finalDmg = applyDamageWithResistance(this._baneFor(spell, npc, rawHit), npc, damageType);
@@ -713,7 +713,7 @@ export class SpellSystem {
     let closestDist = range;
 
     for (const npc of this._npcs) {
-      if (npc.isDead) continue;
+      if (npc.isDead || npc.mesh.isEnabled?.() === false) continue; // (indoors: not there to aim at)
       const dist = Vector3.Distance(playerPos, npc.mesh.position);
       if (dist >= closestDist) continue;
 

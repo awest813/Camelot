@@ -451,6 +451,17 @@ describe("ProjectileSystem", () => {
     expect(calls.some(([msg]) => String(msg).includes("Bandit Archer"))).toBe(true);
   });
 
+  it("a hostile arrow passes a bystander NPC: no harm, no hit or kill on the player's account", () => {
+    mockPlayer.health = 100;
+    mockNpc.mesh.position = new Vector3(0, 0, 0.6); // right in the arrow's path
+    const events: string[] = [];
+    for (const e of ["combat:hostileHit", "npc:killed", "projectile:npcHit"] as const) listen(projectileSystem, e as never, () => events.push(e));
+    projectileSystem.fireNpcArrow(new Vector3(0, 0, 0.6), new Vector3(0, 0, -1), 7, { sourceName: "Bandit Archer" });
+    for (let i = 0; i < 4; i++) projectileSystem.update(0.016);
+    expect(mockNpc.takeDamage).not.toHaveBeenCalled();
+    expect(events).toEqual([]);
+  });
+
   it("hostile arrow is ignored while the player is dodging", () => {
     mockPlayer.health = 100;
     mockNpc.mesh.position = new Vector3(0, 0, 50);

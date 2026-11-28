@@ -585,8 +585,12 @@ export class ProjectileSystem {
       let hit = false;
       for (const npc of this._npcs) {
         if (arrow.owner && npc === arrow.owner) continue; // can't hit yourself
-        if (npc.isDead) continue;
+        if (npc.isDead || npc.mesh.isEnabled?.() === false) continue; // (indoors, sheltering: not in the street)
         if (Vector3.Distance(arrow.mesh.position, npc.mesh.position) < ARROW_HIT_RADIUS) {
+          // An enemy's arrow passes those in its path (archers shoot past
+          // their own fighters): it is no shot of the player's, so it must
+          // never land as one (XP, crime, kill credit).
+          if (arrow.hostileToPlayer) continue;
           // Evasion: aware, sprinting, or distant targets may sidestep the
           // shot entirely — a clean miss, shown as a grey zero.
           if (this.random() < this._npcEvasionChance(npc, arrow.mesh.position)) {

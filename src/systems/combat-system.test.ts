@@ -1280,6 +1280,13 @@ describe('CombatSystem', () => {
         expect(combatSystem.staffChargeProgress).toBeCloseTo(0.333, 2);
     });
 
+    it('Slow Time squeezes the foes\' clock, not the player\'s timers', () => {
+        mockPlayer.magicka = 100;
+        combatSystem.beginStaffCharge();
+        combatSystem.updateNPCAI(0.05, 0.5); // foes at a tenth; the player at full speed
+        expect(combatSystem.staffChargeProgress).toBeCloseTo(0.333, 2);
+    });
+
     it('staff charge progress is capped at 1.0 after full charge time', () => {
         mockPlayer.magicka = 100;
         combatSystem.beginStaffCharge();

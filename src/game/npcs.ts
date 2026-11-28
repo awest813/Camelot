@@ -38,10 +38,12 @@ export function isSettlementNpc(_g: Game, npc: NPC): boolean {
   if (/^(RuinGuard|TowerGuard|DragonBoss)/.test(npc.key)) return false;
   // Actively fighting NPCs are combat kills; suspicion (ALERT after
   // spotting a sneaking player) does NOT make a civilian kill lawful.
+  // (A dead NPC's state is reset on death: ask what it was doing then.)
+  const state = npc.isDead ? npc.stateAtDeath ?? npc.aiState : npc.aiState;
   if (
-      npc.aiState === AIState.CHASE ||
-      npc.aiState === AIState.ATTACK ||
-      npc.aiState === AIState.FLEE
+      state === AIState.CHASE ||
+      state === AIState.ATTACK ||
+      state === AIState.FLEE
   ) return false;
   return true;
 }

@@ -181,6 +181,13 @@ describe('NPC', () => {
             expect(npc.isDead).toBe(false);
         });
 
+        it('remembers what it was doing when it died (its state resets to IDLE)', () => {
+            npc.aiState = AIState.ATTACK;
+            npc.takeDamage(1000);
+            expect(npc.aiState).toBe(AIState.IDLE);
+            expect(npc.stateAtDeath).toBe(AIState.ATTACK);
+        });
+
         it('a blow breaks a Calm and provokes the one calmed', () => {
             npc.pacifiedTimer = 15;
             npc.provoked = false;

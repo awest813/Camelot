@@ -83,7 +83,7 @@ export interface ActorsService {
   byName(name: string): NPC | undefined;
   /** Every live NPC the simulation tracks. */
   all(): readonly NPC[];
-  /** Living NPCs that are hostile right now (the `Aggressive` actor tag). */
+  /** Living NPCs that are hostile right now: foes by nature, or anyone fighting the player (companions attack these). */
   hostiles(): readonly NPC[];
 }
 

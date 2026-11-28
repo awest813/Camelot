@@ -308,16 +308,8 @@ export class PetsFeature implements Feature {
       }
     }
 
-    this._attackTimer -= dt;
-    if (this._attackTimer > 0) return;
-    let target: NPC | null = null;
-    let best = pet.attackRange * pet.attackRange;
-    for (const npc of services.get(ActorsKey).hostiles()) {
-      const ex = npc.mesh.position.x - petPos.x, ez = npc.mesh.position.z - petPos.z;
-      const d = ex * ex + ez * ez;
-      if (d < best) { best = d; target = npc; }
-    }
-    // A foe beside the companion strikes it too (it can fall in battle).
+    // A foe beside the companion strikes it too (it can fall in battle);
+    // on its own clock, not only on the companion's attack beats.
     this._struckTimer -= dt;
     if (this._struckTimer <= 0) {
       this._struckTimer = STRUCK_EVERY;
@@ -328,6 +320,15 @@ export class PetsFeature implements Feature {
       });
       if (foe) { this.pets.petTakeDamage(Math.max(1, foe.attackDamage)); this._sinceStruck = 0; }
       if (!this._mesh) return; // it fell
+    }
+    this._attackTimer -= dt;
+    if (this._attackTimer > 0) return;
+    let target: NPC | null = null;
+    let best = pet.attackRange * pet.attackRange;
+    for (const npc of services.get(ActorsKey).hostiles()) {
+      const ex = npc.mesh.position.x - petPos.x, ez = npc.mesh.position.z - petPos.z;
+      const d = ex * ex + ez * ez;
+      if (d < best) { best = d; target = npc; }
     }
     if (target) {
       target.takeDamage(this.pets.getEffectiveAttackDamage());

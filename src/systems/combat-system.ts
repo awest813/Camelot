@@ -1305,8 +1305,10 @@ export class CombatSystem {
    * Drive every NPC's AI state machine. Performs a single pass over the NPC array
    * to handle DoT effects, AI state transitions, and attack reservation scoring.
    */
-  public updateNPCAI(deltaTime: number): void {
-    this._tickPlayerAttackCooldowns(deltaTime);
+  public updateNPCAI(deltaTime: number, playerDeltaTime: number = deltaTime): void {
+    // The player's own timers run on the real clock: Slow Time squeezes only
+    // the foes' `deltaTime`.
+    this._tickPlayerAttackCooldowns(playerDeltaTime);
 
     const playerPos = this.player.camera.position;
     const nextReservations: Set<NPC> = new Set();
@@ -2131,7 +2133,7 @@ export class CombatSystem {
     const cosHalf = Math.cos(sweepArcHalfAngle);
 
     for (const npc of this.npcs) {
-      if (npc.isDead) continue;
+      if (npc.isDead || npc.mesh.isEnabled?.() === false) continue; // (indoors: behind a door, not in the swing)
       const toNpc = npc.mesh.position.subtract(playerPos);
       toNpc.y = 0;
       const dist = toNpc.length();

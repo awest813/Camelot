@@ -335,6 +335,8 @@ export class NPC {
   public disarmTimer: number = 0;
   /** Seconds left of a calming spell (Hush): the NPC does not fight the player. */
   public pacifiedTimer: number = 0;
+  /** What the NPC was doing when it died (its state is reset to IDLE on death). */
+  public stateAtDeath: AIState | null = null;
 
   /** True while the NPC's current telegraphed blow is unblockable (elites). */
   public get isAttackUnblockable(): boolean { return actors.has(this.actorId, Unblockable); }
@@ -512,6 +514,7 @@ export class NPC {
   private _die(): void {
     this.isDead = true;
     this.isAggressive = false;
+    this.stateAtDeath = this.aiState; // (was it fighting? a combat kill isn't murder)
     this.aiState = AIState.IDLE;
     this.currentPath = [];
     this.isAttackTelegraphing = false;
