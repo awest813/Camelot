@@ -20,6 +20,8 @@ const MAGIC_DAMAGE = 20;
 
 // ─── Combat constants ──────────────────────────────────────────
 
+/** Seconds after a stagger ends that a power blow can't stagger again. */
+const STAGGER_RECOVERY_GRACE = 1.0;
 /** How long, and how far, an NPC hunts a player who struck it. */
 const HUNT_SECONDS = 15;
 const HUNT_RANGE = 70;
@@ -1129,15 +1131,18 @@ export class CombatSystem {
 
         // Stagger: cancel current telegraph and freeze the NPC's AI briefly,
         // with the directional variant deciding the payoff.
-        npc.isStaggered = true;
+        // One already reeling, or just back on its feet, doesn't reel again:
+        // power blows can't chain a foe into a stagger lock.
+        const canStagger = !npc.isStaggered && !(npc.poiseTimer > 0);
+        let stagger = 0;
         npc.isAttackTelegraphing = false;
         npc.attackTelegraphTimer = 0;
         let knockbackMag = 18;
         if (isExecute) {
-          npc.staggerTimer = POWER_ATTACK_STAGGER_DURATION * 2;
+          stagger = POWER_ATTACK_STAGGER_DURATION * 2;
         } else if (intent.lengthSquared() < 0.5) {
           // No movement keys held — classic power strike.
-          npc.staggerTimer = POWER_ATTACK_STAGGER_DURATION;
+          stagger = POWER_ATTACK_STAGGER_DURATION;
         } else {
           const forward = this.player.getForwardDirection(1);
           forward.y = 0;
@@ -1147,21 +1152,22 @@ export class CombatSystem {
           const strafeDot = Vector3.Dot(intent, right);
           if (fwdDot > 0.5) {
             // Forward: knockdown — long stagger plus a heavy shove.
-            npc.staggerTimer = POWER_ATTACK_STAGGER_DURATION * 2;
+            stagger = POWER_ATTACK_STAGGER_DURATION * 2;
             knockbackMag = 24;
             this._ui.showNotification("Knockdown!", 900);
           } else if (Math.abs(strafeDot) > 0.5) {
             // Sideways: disarm — the NPC strikes weakly for a while.
-            npc.staggerTimer = POWER_ATTACK_STAGGER_DURATION * 0.8;
+            stagger = POWER_ATTACK_STAGGER_DURATION * 0.8;
             npc.disarmTimer = DISARM_DURATION;
             this._ui.showNotification("Disarmed!", 1100);
           } else {
             // Backward: quick back-cut; the player hops away for spacing.
-            npc.staggerTimer = POWER_ATTACK_STAGGER_DURATION * 0.6;
+            stagger = POWER_ATTACK_STAGGER_DURATION * 0.6;
             this.player.camera.cameraDirection.addInPlace(forward.scale(-2.2));
             this._ui.showNotification("Back-cut!", 800);
           }
         }
+        if (canStagger) { npc.isStaggered = true; npc.staggerTimer = stagger; }
 
         // Award bonus skill XP for a power attack hit.
         this._skillSystem?.gainXP(meleeSkillOf(weaponProfile), SKILL_XP_POWER_HIT);
@@ -1450,11 +1456,13 @@ export class CombatSystem {
     if (npc.disarmTimer > 0) {
       npc.disarmTimer = Math.max(0, npc.disarmTimer - deltaTime);
     }
+    if (npc.poiseTimer > 0) npc.poiseTimer = Math.max(0, npc.poiseTimer - deltaTime);
 
     // Stagger: briefly freeze the NPC's AI after a player power attack.
     if (npc.isStaggered) {
       npc.staggerTimer -= deltaTime;
       if (npc.staggerTimer <= 0) {
+        npc.poiseTimer = STAGGER_RECOVERY_GRACE; // a moment's footing before another power blow can stagger it
         npc.isStaggered = false;
         npc.staggerTimer = 0;
       }
@@ -2011,8 +2019,9 @@ export class CombatSystem {
       this._ui.applyHitStop(60);
       this._ui.showNotification(`${npc.displayName} attacks you for ${dmg} damage!`, 2000);
 
-      // Apply NPC status effect to the player (burn, freeze, shock, etc.).
-      if (npc.attackStatusEffect) {
+      // Apply NPC status effect to the player (burn, freeze, shock, etc.),
+      // unless the blow was turned entirely (a full ward).
+      if (npc.attackStatusEffect && dmg > 0) {
         this._applyPlayerStatusEffect(npc.attackStatusEffect);
       }
     }

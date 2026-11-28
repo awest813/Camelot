@@ -472,7 +472,7 @@ export class ProjectileSystem {
       mesh,
       aggregate,
       lifetime:   ARROW_LIFETIME,
-      baseDamage: Math.max(1, Math.round(damage)),
+      baseDamage: Math.max(0, Math.round(damage)), // (0 against a full ward)
       skipFrames: 2,
       isSneakShot: false,
       hostileToPlayer: true,
@@ -702,7 +702,7 @@ export class ProjectileSystem {
             this._ui.showNotification(`You dodge ${arrow.sourceName}'s shot!`, 1200);
             hit = true;
           } else {
-          const dmg = Math.max(1, Math.round(arrow.baseDamage));
+          const dmg = Math.max(0, Math.round(arrow.baseDamage)); // a full ward turns it
           this._player.health = Math.max(0, this._player.health - dmg);
           (this._player as unknown as { notifyDamageTaken?: () => void }).notifyDamageTaken?.();
           const label = arrow.magicType

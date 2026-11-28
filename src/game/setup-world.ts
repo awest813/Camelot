@@ -40,8 +40,8 @@ export function setupWorldSystems(g: Game): void {
   g.projectileSystem.events = g.eventBus;
   g.spellSystem.events = g.eventBus;
   g.combatSystem.events = g.eventBus;
-  g.eventBus.on("projectile:playerHit", ({ statusEffect }) => {
-    if (statusEffect) g.combatSystem.applyPlayerStatusEffect(statusEffect);
+  g.eventBus.on("projectile:playerHit", ({ statusEffect, damage }) => {
+    if (statusEffect && damage > 0) g.combatSystem.applyPlayerStatusEffect(statusEffect); // (not through a full ward)
   });
   g.projectileSystem.isPlayerDodging = () => g.combatSystem.isDodging;
   // An arrow or spell that hurts a hostile alerts it, as a blow would.

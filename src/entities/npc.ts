@@ -244,6 +244,8 @@ export class NPC {
   public set isStaggered(on: boolean) { actors.set(this.actorId, Staggered, on); }
   /** Remaining seconds of the current stagger. */
   public staggerTimer: number = 0;
+  /** Seconds of footing after a stagger, when a power blow can't stagger it again. */
+  public poiseTimer: number = 0;
 
   /**
    * Set to true when the NPC takes damage (non-lethal). Consumed by the game loop
