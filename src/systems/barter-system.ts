@@ -39,6 +39,9 @@ export interface BarterSaveState {
  *   3. `buyItem(id, itemId)` / `sellItem(id, itemId)` — transfer items.
  *   4. `closeBarter()` — clean up active session.
  */
+/** An item's id without its forge quality ("steel_sword_fine" → "steel_sword"). */
+const demandKey = (id: string): string => id.replace(/_(fine|superior|exquisite|masterwork)$/, "");
+
 export class BarterSystem {
   /** Where this reports what happened (the game's event bus). */
   public events: GameEventBus | null = null;
@@ -329,8 +332,10 @@ export class BarterSystem {
     const merchant = this._merchants.get(merchantId);
     if (!merchant) return 1;
 
+    // A fine sword and a plain one glut the same market.
+    const base = demandKey(itemId);
     const totalInStock = merchant.inventory
-      .filter((item) => item.id === itemId)
+      .filter((item) => demandKey(item.id) === base)
       .reduce((acc, item) => acc + Math.max(1, item.quantity || 1), 0);
 
     return Math.max(0.55, Math.min(1.05, 1 - totalInStock * 0.05));

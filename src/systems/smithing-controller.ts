@@ -101,11 +101,11 @@ export const REPAIR_HAMMER_ID = "repair_hammer";
 export const SMITHING_MATERIAL_ITEMS: Readonly<Record<string, Item>> = {
   iron_ingot: {
     id: "iron_ingot", name: "Iron Ingot", description: "A bar of smelted iron. Used at the forge (Shift+B).",
-    stackable: true, quantity: 1, weight: 1, stats: { value: 7 },
+    stackable: true, quantity: 1, weight: 1, stats: { value: 12 },
   },
   steel_ingot: {
     id: "steel_ingot", name: "Steel Ingot", description: "Tempered steel, stronger than iron. Used at the forge (Shift+B).",
-    stackable: true, quantity: 1, weight: 1, stats: { value: 20 },
+    stackable: true, quantity: 1, weight: 1, stats: { value: 30 },
   },
   leather_strips: {
     id: "leather_strips", name: "Leather Strips", description: "Cured hide cut into strips for grips and straps.",

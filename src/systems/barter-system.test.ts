@@ -103,6 +103,16 @@ describe("BarterSystem", () => {
 
   // ── getSellPrice ──────────────────────────────────────────────────────────
 
+  it("forged swords of every quality glut the same market", () => {
+    const sword = (id: string) => ({ id, name: "Steel Sword", description: "", stackable: false, quantity: 1, weight: 4, slot: "mainHand", stats: { value: 220 } }) as never;
+    const fresh = barter.getSellPrice(sword("steel_sword_fine"), "merch_01");
+    barter.registerMerchant({
+      id: "merch_02", name: "Smith", factionId: "town", gold: 500, priceMultiplier: 1, isOpen: true, openHour: 8, closeHour: 20,
+      inventory: [sword("steel_sword"), sword("steel_sword_superior"), sword("steel_sword_fine")],
+    });
+    expect(barter.getSellPrice(sword("steel_sword_exquisite"), "merch_02")).toBeLessThan(fresh);
+  });
+
   it("getSellPrice is a fraction of item value", () => {
     const price = barter.getSellPrice(sampleItem);
     expect(price).toBeGreaterThan(0);
