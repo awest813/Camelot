@@ -84,4 +84,14 @@ describe('QuestSystem (the quest log)', () => {
         expect(fresh.getQuestStatus('quest_kill_guard')).toBe('failed');
         expect(fresh.getQuestState('quest_kill_guard')!.nodes.obj_kill_guard).toMatchObject({ failed: true, active: false });
     });
+
+    it('a delivery job counts what the player carries until it is handed in', () => {
+        const engine = engineWith();
+        engine.registerRadiantTemplate({ id: 'supply', kind: 'deliver', name: 'Iron', description: '', objective: 'Bring 4 iron ingots', targetId: 'iron_ingot', required: 4, rewardGold: 1, xpReward: 1 } as never);
+        engine.startRadiant('supply', 'job_1', {});
+        qs.setFramework(() => engine);
+        qs.carried = (id) => (id === 'iron_ingot' ? 3 : 0);
+        const job = qs.getQuests().find((q) => q.id === 'job_1')!;
+        expect(job.objectives[0]).toMatchObject({ description: 'Bring 4 iron ingots', current: 3, required: 4, completed: false });
+    });
 });

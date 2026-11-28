@@ -75,7 +75,7 @@ export function setupCoreSystems(g: Game): void {
   if (mirroredSaves) g.saveSystem.setStorage(mirroredSaves);
   g.saveSystem.setCombatSystem(g.combatSystem);
   g.questSystem        = new QuestSystem(g.ui);
-  g.questSystem.events = g.eventBus;
+  g.questSystem.events = g.eventBus; g.questSystem.carried = (id) => g._pack.count(id);
   g.saveSystem.setQuestSystem(g.questSystem);
   g.saveSystem.events = g.eventBus;
   g.interactionSystem  = new InteractionSystem(g.scene, g.player, g.inventorySystem, g.dialogueSystem, g.ui);

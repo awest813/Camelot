@@ -64,6 +64,8 @@ export class QuestSystem {
 
   private _ui: UIManager;
   private _engine: (() => QuestGraphEngine | null) | null = null;
+  /** How many of an item the player carries (a delivery shows what's in hand). Set by the game. */
+  public carried: ((itemId: string) => number) | null = null;
   public isLogOpen: boolean = false;
 
   constructor(ui: UIManager) {
@@ -130,16 +132,21 @@ export class QuestSystem {
       const def = engine.getQuestDefinition(id);
       if (!def) continue;
       const objectives: QuestObjective[] = [];
+      // A delivery counts what the player carries until it's handed in.
+      const radiant = engine.getRadiantInstance(id);
+      const goods = radiant ? engine.getRadiantTemplate(radiant.templateId) : undefined;
       for (const node of def.nodes) {
         const n = state.nodes[node.id];
         if (!n || n.skipped || !(n.active || n.completed || n.failed)) continue;
+        const inHand = node.id === "deliver" && goods?.kind === "deliver" && n.active && this.carried
+          ? Math.min(node.requiredCount, this.carried(goods.targetId)) : 0;
         objectives.push({
           id: node.id,
           type: OBJECTIVE_TYPE[node.triggerType],
           description: node.description,
           targetId: node.targetId,
           required: node.requiredCount,
-          current: n.progress,
+          current: Math.max(n.progress, inHand),
           completed: n.completed,
           ...(n.failed ? { failed: true } : {}),
         });
