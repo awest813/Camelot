@@ -1762,7 +1762,8 @@ export class CombatSystem {
   private _blockDamageReduction(): number {
     const mult = this._blockSkillMultiplier(); // 1.0 at skill 0, 2.0 at skill 100
     const t = Math.min(1, mult - 1.0);
-    return BLOCK_SKILL_REDUCTION_BASE + t * (BLOCK_SKILL_REDUCTION_MAX - BLOCK_SKILL_REDUCTION_BASE);
+    const perk = (this.player as { perkBlockReduction?: number }).perkBlockReduction ?? 0;
+    return Math.min(0.9, BLOCK_SKILL_REDUCTION_BASE + t * (BLOCK_SKILL_REDUCTION_MAX - BLOCK_SKILL_REDUCTION_BASE) + perk);
   }
 
   /**
@@ -1775,7 +1776,8 @@ export class CombatSystem {
   private _blockStaminaCost(): number {
     const mult = this._blockSkillMultiplier();
     const t = Math.min(1, mult - 1.0);
-    return Math.max(BLOCK_STAMINA_COST_MIN, Math.round(BLOCK_STAMINA_COST_PER_HIT - t * (BLOCK_STAMINA_COST_PER_HIT - BLOCK_STAMINA_COST_MIN)));
+    const perk = (this.player as { perkBlockCostMultiplier?: number }).perkBlockCostMultiplier ?? 1;
+    return Math.max(1, Math.round(Math.max(BLOCK_STAMINA_COST_MIN, BLOCK_STAMINA_COST_PER_HIT - t * (BLOCK_STAMINA_COST_PER_HIT - BLOCK_STAMINA_COST_MIN)) * perk));
   }
 
   /**
@@ -1897,7 +1899,8 @@ export class CombatSystem {
       return;
     }
 
-    if (this._isBlocking && npc.isAttackUnblockable) {
+    const immovable = (this.player as { perkUnbreakableGuard?: boolean }).perkUnbreakableGuard === true;
+    if (this._isBlocking && npc.isAttackUnblockable && !immovable) {
       // Elite heavy blow: shrugs off the guard entirely — full damage.
       this._ui.showNotification("The blow breaks through your guard!", 1600);
       this._isBlocking = false;
@@ -1942,7 +1945,7 @@ export class CombatSystem {
         this._ui.showNotification(isPerfect ? "Parry!" : "Counter!", 700);
       }
 
-      if (this.player.stamina <= 0) {
+      if (this.player.stamina <= 0 && !immovable) {
         this._isBlocking = false;
         this._ui.showNotification("Block broken!", 1200);
       }

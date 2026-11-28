@@ -484,6 +484,8 @@ export class NPC {
   public takeDamage(amount: number): void {
     if (this.isDead) return;
     this.health = Math.max(0, this.health - amount);
+    // A blow breaks a Calm, and the one calmed remembers why they were angry.
+    if (amount > 0 && this.pacifiedTimer > 0) { this.pacifiedTimer = 0; this.provoked = true; }
     this._flashHit();
     if (this.health > 0 && amount > 0) {
       this.justTakenDamageVisual = true;

@@ -52,7 +52,7 @@ export class GuardEncounterUI {
 
     const cannotPersuade = !view.canPersuade;
     this._persuadeBtn.setAttribute("aria-disabled", cannotPersuade.toString());
-    this._persuadeBtn.title = cannotPersuade ? "Speechcraft too low to persuade." : "Attempt to persuade the guard to look the other way.";
+    this._persuadeBtn.title = cannotPersuade ? "Your Persuasion is too low to try that." : "Attempt to persuade the guard to look the other way.";
 
     this.showStatus("Choose your response.");
 

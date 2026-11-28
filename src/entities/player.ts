@@ -77,6 +77,14 @@ export class Player {
   public perkWearMultiplier: number = 1.0;
   /** Extra effective Armorer levels when the forge judges crafted quality. */
   public perkSmithingQualityBonus: number = 0;
+  /** Extra share of a blow a held guard turns (Block perks), on top of the skill's. */
+  public perkBlockReduction: number = 0;
+  /** Multiplier on a blocked hit's stamina cost (Block perks; < 1 = cheaper). */
+  public perkBlockCostMultiplier: number = 1.0;
+  /** Immovable: heavy blows and an empty stamina bar don't break the guard. */
+  public perkUnbreakableGuard: boolean = false;
+  /** Extra effective Persuasion levels (Persuasion perks): talk, haggle, barter. */
+  public perkPersuasionBonus: number = 0;
 
   // Level & experience
   public level: number = 1;

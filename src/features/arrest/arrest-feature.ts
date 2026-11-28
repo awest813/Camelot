@@ -174,7 +174,7 @@ export class ArrestFeature implements Feature {
       case "persuade": {
         const speech = this._speech();
         if (!law.persuasion.canAttemptPersuasion(name, speech)) {
-          this._show("Your Speechcraft is too low to attempt persuasion.", true);
+          this._show("Your Persuasion is too low to try that.", true);
           return;
         }
         const before = law.persuasion.getDisposition(name);

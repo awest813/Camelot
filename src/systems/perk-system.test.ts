@@ -85,7 +85,7 @@ describe("PerkSystem — canUnlock", () => {
     sys.addPerkPoints(1);
     const result = sys.canUnlock("blade_finesse");
     expect(result.allowed).toBe(false);
-    expect(result.reason).toMatch(/requires blade level 25/i);
+    expect(result.reason).toMatch(/requires Swordplay level 25/i);
   });
 
   it("returns true when all conditions are met", () => {
@@ -287,5 +287,23 @@ describe("PerkSystem — save and restore", () => {
     const sys = new PerkSystem(player, makeSkillSystem());
     expect(() => sys.restoreFromSave({} as any)).not.toThrow();
     expect(sys.perkPoints).toBe(0);
+  });
+});
+
+describe("PerkSystem — Block and Persuasion perks work on their own skill", () => {
+  it("Block perks turn more of a blow, cost less stamina, and Immovable holds the guard", () => {
+    const p = { perkBlockReduction: 0, perkBlockCostMultiplier: 1, perkUnbreakableGuard: false, bonusArmor: 0, staminaRegen: 0 } as Record<string, number | boolean>;
+    for (const id of ["block_shield_wall", "block_fortitude", "block_recovery", "block_immovable"]) {
+      PERK_DEFINITIONS.find((x) => x.id === id)!.apply(p as never);
+    }
+    expect(p.perkBlockReduction).toBeCloseTo(0.1);
+    expect(p.perkBlockCostMultiplier).toBeCloseTo(0.67);
+    expect(p.perkUnbreakableGuard).toBe(true);
+  });
+
+  it("Persuasion perks add 30 effective Persuasion in all", () => {
+    const p = { perkPersuasionBonus: 0 } as Record<string, number>;
+    for (const perk of PERK_DEFINITIONS.filter((x) => x.skillId === "speechcraft")) perk.apply(p as never);
+    expect(p.perkPersuasionBonus).toBe(30);
   });
 });

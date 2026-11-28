@@ -181,6 +181,14 @@ describe('NPC', () => {
             expect(npc.isDead).toBe(false);
         });
 
+        it('a blow breaks a Calm and provokes the one calmed', () => {
+            npc.pacifiedTimer = 15;
+            npc.provoked = false;
+            npc.takeDamage(5);
+            expect(npc.pacifiedTimer).toBe(0);
+            expect(npc.provoked).toBe(true);
+        });
+
         it('should flash red when taking damage', () => {
             npc.takeDamage(10);
 

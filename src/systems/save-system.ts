@@ -708,6 +708,11 @@ export class SaveSystem {
     this._player.perkRepairMultiplier = 1.0;
     this._player.perkWearMultiplier = 1.0;
     this._player.perkSmithingQualityBonus = 0;
+    this._player.critChance = 0; // only perks give it; they add it back below
+    this._player.perkBlockReduction = 0;
+    this._player.perkBlockCostMultiplier = 1.0;
+    this._player.perkUnbreakableGuard = false;
+    this._player.perkPersuasionBonus = 0;
 
     // Restore inventory
     this._inventory.items = data.inventory;

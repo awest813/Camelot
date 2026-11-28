@@ -788,7 +788,7 @@ export const frameworkBaseContent: RpgContentBundle = {
           choices: [
             {
               id: "train",
-              text: "Train my Destruction magic.",
+              text: "Teach me Evocation.",
               endsDialogue: true,
               effects: [
                 { type: "emit_event", eventId: "trainer:train", payload: { trainerId: "trainer_destruction_mage" } },

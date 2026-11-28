@@ -1,6 +1,6 @@
 import type { AttributeName } from "../systems/attribute-system";
 import { manageDialogFocus, type DialogFocusSession } from "./dialog-focus";
-import type { ProgressionSkill } from "../systems/skill-progression-system";
+import { skillName, type ProgressionSkill } from "../systems/skill-progression-system";
 import type { PerkEntry } from "../systems/perk-system";
 import { getAttributeIcon, getStatIcon } from "./icon-utils";
 
@@ -407,7 +407,7 @@ export class CharacterSheetUI {
     for (const [skillId, skillPerks] of bySkill) {
       const sub = document.createElement("h4");
       sub.className = "character-sheet-ui__perk-skill";
-      sub.textContent = skillId.charAt(0).toUpperCase() + skillId.slice(1);
+      sub.textContent = skillName(skillId);
       sub.style.cssText =
         "margin:10px 0 2px;font-size:12px;color:#c9a25e;text-transform:uppercase;letter-spacing:1px;";
       this._perksEl.appendChild(sub);
@@ -424,7 +424,7 @@ export class CharacterSheetUI {
         if (perk.isUnlocked) nameEl.style.color = "#7fc97f";
         const descEl = document.createElement("p");
         descEl.style.cssText = "margin:0;font-size:11px;color:#998877;";
-        descEl.textContent = `${perk.description} (requires ${perk.skillId} ${perk.requiredLevel})`;
+        descEl.textContent = `${perk.description} (requires ${skillName(perk.skillId)} ${perk.requiredLevel})`;
         textWrap.appendChild(nameEl);
         textWrap.appendChild(descEl);
         row.appendChild(textWrap);

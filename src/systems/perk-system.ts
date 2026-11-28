@@ -26,7 +26,7 @@
  */
 
 import type { Player } from "../entities/player";
-import type { SkillProgressionSystem } from "./skill-progression-system";
+import { skillName, type SkillProgressionSystem } from "./skill-progression-system";
 import type { GameEventBus } from "./event-bus";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -117,15 +117,15 @@ export const PERK_DEFINITIONS: readonly PerkDefinition[] = [
   // ─── BLOCK ────────────────────────────────────────────────────────────────
   {
     id: "block_shield_wall", name: "Shield Wall", skillId: "block", requiredLevel: 25,
-    description: "Mastery of defensive technique. +15 armor.",
+    description: "Your guard turns a tenth more of each blow. +10 armor.",
     prerequisites: [],
-    apply: (p) => { p.bonusArmor += 15; },
+    apply: (p) => { p.perkBlockReduction += 0.10; p.bonusArmor += 10; },
   },
   {
     id: "block_fortitude", name: "Fortitude", skillId: "block", requiredLevel: 50,
-    description: "Near-impenetrable defense. +20 armor.",
+    description: "A blocked blow costs a third less stamina. +10 armor.",
     prerequisites: ["block_shield_wall"],
-    apply: (p) => { p.bonusArmor += 20; },
+    apply: (p) => { p.perkBlockCostMultiplier *= 0.67; p.bonusArmor += 10; },
   },
   {
     id: "block_recovery", name: "Recovery", skillId: "block", requiredLevel: 75,
@@ -135,9 +135,9 @@ export const PERK_DEFINITIONS: readonly PerkDefinition[] = [
   },
   {
     id: "block_immovable", name: "Immovable", skillId: "block", requiredLevel: 100,
-    description: "No force can break your guard. +25 armor.",
+    description: "Heavy blows no longer break your guard, nor does running out of stamina. +15 armor.",
     prerequisites: ["block_recovery"],
-    apply: (p) => { p.bonusArmor += 25; },
+    apply: (p) => { p.perkUnbreakableGuard = true; p.bonusArmor += 15; },
   },
 
   // ─── DESTRUCTION ──────────────────────────────────────────────────────────
@@ -148,7 +148,7 @@ export const PERK_DEFINITIONS: readonly PerkDefinition[] = [
     apply: (p) => { p.bonusMagicDamage += 8; },
   },
   {
-    id: "destruction_efficiency", name: "Mana Efficiency", skillId: "destruction", requiredLevel: 50,
+    id: "destruction_efficiency", name: "Magicka Thrift", skillId: "destruction", requiredLevel: 50,
     description: "Optimized casting reduces mental fatigue. +1 magicka regen.",
     prerequisites: ["destruction_intensify"],
     apply: (p) => { p.magickaRegen += 1; },
@@ -186,7 +186,7 @@ export const PERK_DEFINITIONS: readonly PerkDefinition[] = [
     apply: (p) => { p.maxMagicka += 30; },
   },
   {
-    id: "restoration_master", name: "Restoration Master", skillId: "restoration", requiredLevel: 100,
+    id: "restoration_master", name: "Mending Master", skillId: "restoration", requiredLevel: 100,
     description: "Your body heals at an accelerated rate. +1 health regen.",
     prerequisites: ["restoration_wellspring"],
     apply: (p) => { p.healthRegen += 1; },
@@ -247,27 +247,27 @@ export const PERK_DEFINITIONS: readonly PerkDefinition[] = [
   // ─── SPEECHCRAFT ──────────────────────────────────────────────────────────
   {
     id: "speech_empathy", name: "Empathy", skillId: "speechcraft", requiredLevel: 25,
-    description: "Understanding others sharpens your instincts. +50 carry weight.",
+    description: "You read people well: you persuade, haggle and trade as if 5 Persuasion higher.",
     prerequisites: [],
-    apply: (p) => { p.maxCarryWeight += 50; },
+    apply: (p) => { p.perkPersuasionBonus += 5; },
   },
   {
     id: "speech_rapport", name: "Rapport", skillId: "speechcraft", requiredLevel: 50,
-    description: "Social ease reduces personal fatigue. +2 stamina regen.",
+    description: "Easy company: another 5 Persuasion when you talk, haggle or trade.",
     prerequisites: ["speech_empathy"],
-    apply: (p) => { p.staminaRegen += 2; },
+    apply: (p) => { p.perkPersuasionBonus += 5; },
   },
   {
     id: "speech_presence", name: "Commanding Presence", skillId: "speechcraft", requiredLevel: 75,
-    description: "Your force of personality strengthens resolve. +20 max health.",
+    description: "People listen when you speak: another 10 Persuasion.",
     prerequisites: ["speech_rapport"],
-    apply: (p) => { p.maxHealth += 20; },
+    apply: (p) => { p.perkPersuasionBonus += 10; },
   },
   {
     id: "speech_voice_of_authority", name: "Voice of Authority", skillId: "speechcraft", requiredLevel: 100,
-    description: "Mastery of speech heals body and mind. +0.5 health regen, +0.5 magicka regen.",
+    description: "Even guards hear you out: another 10 Persuasion.",
     prerequisites: ["speech_presence"],
-    apply: (p) => { p.healthRegen += 0.5; p.magickaRegen += 0.5; },
+    apply: (p) => { p.perkPersuasionBonus += 10; },
   },
 
   // ─── ALCHEMY ──────────────────────────────────────────────────────────────
@@ -311,7 +311,7 @@ export const PERK_DEFINITIONS: readonly PerkDefinition[] = [
   },
   {
     id: "armorer_master_craftsman", name: "Master Craftsman", skillId: "armorer", requiredLevel: 75,
-    description: "Your forgework counts as 15 Armorer levels higher when judging quality.",
+    description: "Your forgework counts as 15 Smithing levels higher when judging quality.",
     prerequisites: ["armorer_tempered"],
     apply: (p) => { p.perkSmithingQualityBonus += 15; },
   },
@@ -370,7 +370,7 @@ export class PerkSystem {
     if (skillLevel < perk.requiredLevel) {
       return {
         allowed: false,
-        reason: `Requires ${perk.skillId} level ${perk.requiredLevel} (current: ${skillLevel}).`,
+        reason: `Requires ${skillName(perk.skillId)} level ${perk.requiredLevel} (current: ${skillLevel}).`,
       };
     }
 
