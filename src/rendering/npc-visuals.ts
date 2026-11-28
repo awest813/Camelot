@@ -140,8 +140,10 @@ export class NpcVisuals {
   /** Rig facing, gait speed, hit flash, detail (LOD from 40 m); far-tier rigs pause. */
   private _updateRigs(dt: number, playerPos: Vector3): void {
     for (const [npc, rig] of this._rigs) {
-      // Follow the LOD system's capsule cull so culled NPCs stop drawing too.
-      const shown = npc.mesh.isVisible;
+      // Follow the LOD system's capsule cull so culled NPCs stop drawing too,
+      // and the indoors' (a body gone inside is disabled): otherwise a
+      // barkeeper asleep indoors still stood at the bar, talked to and gone.
+      const shown = npc.mesh.isVisible && npc.mesh.isEnabled();
       if (rig.pivot.isEnabled(false) !== shown) rig.pivot.setEnabled(shown);
       const far = isFar(npc);
       // 40 m and farther (mid and far tiers): the model's LOD.

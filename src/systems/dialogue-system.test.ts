@@ -321,9 +321,9 @@ describe("DialogueSystem", () => {
     it("draws the box on the page: speaker, line, numbered choices, the reason for a locked one", () => {
       const { session, chosen } = sessionWithLockedMiddle();
       sys.dialogueSessionProvider = () => session as never;
-      sys.startDialogue(makeNpc());
+      sys.startDialogue(makeNpc("Innkeeper of the Broken Lantern"));
       const box = document.querySelector(".dialogue-box")!;
-      expect(box.querySelector(".dialogue-box__speaker")!.textContent).toContain("Innkeeper");
+      expect(box.querySelector(".dialogue-box__speaker")!.textContent, "the one you face, not the line's role").toContain("Innkeeper of the Broken Lantern");
       expect(box.querySelector(".dialogue-box__text")!.textContent).toBe('"What\'ll it be?"');
       const buttons = Array.from(box.querySelectorAll<HTMLButtonElement>(".dialogue-box__choice"));
       expect(buttons.map((b) => b.textContent)).toEqual(["[1]  Ale.", "[2]  A room.  —  needs 10 gold coins", "[3]  Goodbye."]);

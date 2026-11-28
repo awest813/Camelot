@@ -153,7 +153,9 @@ export class DialogueSystem {
         reason: choice.isAvailable ? undefined : choice.blockedBy,
         callback: () => this._handleFrameworkChoice(choice.id),
       }));
-    this._render(node.speaker, node.text, options);
+    // The speaker is the one you're facing ("Town Guard", "Traveling
+    // Merchant"), not the line's generic role ("Guard", "Merchant").
+    this._render(this._activeNpc?.displayName ?? node.speaker, node.text, options);
   }
 
   /**
