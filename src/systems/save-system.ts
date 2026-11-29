@@ -962,8 +962,11 @@ export class SaveSystem {
       version: data.version,
       timestamp: data.timestamp,
       player,
-      inventory: data.inventory,
-      equipment: data.equipment,
+      // Entries that aren't items (a hand-edited or damaged save) are left
+      // out, rather than crashing the load half-way through.
+      inventory: data.inventory.filter((i): i is Item => !!i && typeof i === "object" && typeof (i as Item).id === "string" && typeof (i as Item).name === "string"),
+      equipment: data.equipment.filter((e): e is EquipmentEntry => !!e && typeof e === "object" && typeof (e as EquipmentEntry).slot === "string"
+        && !!(e as EquipmentEntry).item && typeof (e as EquipmentEntry).item.id === "string"),
       quests: data.quests,
       skills: data.skills,
       skillPoints: data.skillPoints,

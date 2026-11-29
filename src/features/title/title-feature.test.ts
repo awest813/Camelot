@@ -46,7 +46,7 @@ describe("TitleFeature", () => {
     t.k.uninstall("title");
   });
 
-  it("Continue names the saved hero and loads; a save that won't load starts a new game", () => {
+  it("Continue names the saved hero and loads; a save that won't load leaves the title up", () => {
     const t = setup({ savedGame: () => ({ name: "Gawain", level: 4, savedAt: Date.now() - 3 * 3_600_000 }), quit: () => {} });
     t.title.show();
     expect(t.labels()).toEqual(["Continue", "New Game", "Settings", "Credits", "Quit"]);
@@ -58,7 +58,8 @@ describe("TitleFeature", () => {
     const u = setup({ savedGame: () => ({ name: "X", level: 1, savedAt: 0 }), continueGame: () => false });
     u.title.show();
     u.items()[0].click();
-    expect(u.calls).toEqual(["hold", "release", "new"]);
+    expect(u.calls, "not a new game over it: the title again").toEqual(["hold", "release", "hold"]);
+    expect(u.labels()[0]).toBe("Continue");
     u.k.uninstall("title");
   });
 

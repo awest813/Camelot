@@ -33,21 +33,24 @@ export class TitleFeature implements Feature {
       then();
     };
     const view = this.view;
-    ctx.provide(TitleKey, {
-      show: () => {
+    const show = (): void => {
         dismissBootCover();
         const h = host();
         if (h.skip()) { h.newGame(); return; }
         h.hold(true);
         view.open({
           saved: h.savedGame(),
-          onContinue: () => leave(() => { if (!host().continueGame()) host().newGame(); }),
+          // A save that won't load leaves the title up (the load says why): a
+          // new game started here silently would soon be saved over it.
+          onContinue: () => leave(() => { if (!host().continueGame()) show(); }),
           onNewGame: () => leave(() => host().newGame()),
           onSettings: () => host().settings(),
           onCredits: () => host().credits(),
           onQuit: h.quit ? () => host().quit?.() : null,
         });
-      },
+    };
+    ctx.provide(TitleKey, {
+      show,
       get isOpen() { return view.isOpen; },
     });
     ctx.scope.add(() => view.close());
