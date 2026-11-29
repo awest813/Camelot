@@ -51,7 +51,7 @@ import { ShoutsFeature, ShoutHostKey } from "../features/shouts/shouts-feature";
 import { SettingsHostKey, SettingsKey } from "../features/settings/settings-feature";
 import { presentCell } from "./cells";
 import { grantDynamicWorldEventReward, grantPickpocketItem, updateDynamicWorldEventsOnHourChange } from "./rewards";
-import { despawnNpc } from "./npcs";
+import { despawnNpc } from "./npcs"; import { inFight } from "../systems/fight-check";
 import { isCombatInputBlocked, suspendGameplayInput, restoreGameplayInput } from "./play-focus";
 import { TitleFeature } from "../features/title/title-feature";
 import { WorldSeedFeature } from "../features/world-seed/world-seed-feature";
@@ -114,7 +114,7 @@ export function installGameFeatures(game: Game): void {
       k.services.provide(TravelHostKey, {
         position: () => game.player.camera.position,
         teleport: (to) => { game.player.camera.position.copyFrom(to); },
-        inCombat: () => actors.bodies([Engaged], [Dead]).length > 0, // anyone alive in a fighting state
+        inCombat: () => inFight(actors.bodies([Engaged], [Dead]), game.player.camera.position), // someone near chasing or attacking you
         sneaking: () => game.stealthSystem.isCrouching,
         encumbered: () => game.player.isEncumbered,
         isInterior: (id) => game.cellManager.getCellDefinition(id)?.type === "interior",

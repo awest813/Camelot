@@ -22,7 +22,7 @@ import { FollowerSystem, type FollowerCombatRole } from "../../systems/follower-
 import type { FollowerUI } from "../../ui/follower-ui";
 import { CompanionChip, followerChip } from "../../ui/companion-chip";
 import { LazyPanel } from "../../ui/lazy-panel";
-import { CompanionBody, COMPANION_CATCH_UP } from "../../entities/companion-body";
+import { CompanionBody, companionLost } from "../../entities/companion-body";
 import type { NPC } from "../../entities/npc";
 import { ActorsKey, AnimationKey, FeedbackKey, GameplayKey, LooksKey, ModalKey, PlayerKey, PurseKey, ownSave } from "../services";
 
@@ -222,8 +222,7 @@ export class FollowersFeature implements Feature {
     const p = s.get(PlayerKey).position();
     const at = body.position;
     if (active.command !== "wait") {
-      const dx = p.x - at.x, dz = p.z - at.z;
-      if (dx * dx + dz * dz > COMPANION_CATCH_UP * COMPANION_CATCH_UP) {
+      if (companionLost(at, p)) {
         body.placeAt({ x: p.x - 1.5, y: Math.max(1.5, (p.y ?? 2) - 0.5), z: p.z - 1.5 });
       }
       const gait = body.steer(p, 3, 6, dt);

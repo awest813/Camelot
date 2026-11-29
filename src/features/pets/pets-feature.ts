@@ -24,7 +24,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import type { Feature, FeatureContext, ServiceRegistry } from "../../core/kernel";
 import { createServiceKey } from "../../core/kernel";
 import { PetSystem, type Pet } from "../../systems/pet-system";
-import { CompanionBody } from "../../entities/companion-body";
+import { companionLost, CompanionBody } from "../../entities/companion-body";
 import type { PetUI } from "../../ui/pet-ui";
 import { LazyPanel } from "../../ui/lazy-panel";
 import { CompanionChip, petChip } from "../../ui/companion-chip";
@@ -287,6 +287,15 @@ export class PetsFeature implements Feature {
 
     const petPos = mesh.position;
     const player = services.get(PlayerKey).position();
+    // Left behind (a journey, a door) or fallen through ground that unloaded: set down beside the player.
+    if (companionLost(petPos, player)) {
+      mesh.position.set(player.x - 1, Math.max(1.5, (player.y ?? 2) - 0.5), player.z - 1);
+      if (body) {
+        body.setLinearVelocity(this._vel.set(0, 0, 0));
+        body.disablePreStep = false;
+        mesh.getScene().onAfterPhysicsObservable.addOnce(() => { body.disablePreStep = true; });
+      }
+    }
     const dx = player.x - petPos.x, dz = player.z - petPos.z;
     const distSq = dx * dx + dz * dz;
     const follow = pet.followDistance + 0.8;

@@ -26,6 +26,14 @@ export type CompanionGait = "idle" | "walk" | "run";
 
 /** Further than this (m) from the player, a companion catches up at once (fast travel, a doorway). */
 export const COMPANION_CATCH_UP = 60;
+/** A companion this far (m) below the player has fallen through the world (its ground unloaded): it catches up. */
+export const COMPANION_FELL_BELOW = 10;
+
+/** Whether a companion at `at` should be set down beside the player at `p` (left far behind, or fallen out of the world). */
+export function companionLost(at: { x: number; y: number; z: number }, p: { x: number; y?: number; z: number }): boolean {
+  const dx = p.x - at.x, dz = p.z - at.z;
+  return dx * dx + dz * dz > COMPANION_CATCH_UP * COMPANION_CATCH_UP || at.y < (p.y ?? at.y) - COMPANION_FELL_BELOW;
+}
 
 export class CompanionBody {
   public readonly mesh: Mesh;

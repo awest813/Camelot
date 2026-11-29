@@ -17,7 +17,7 @@ import { NpcScheduleSystem } from "../systems/npc-schedule-system";
 import { CraftingFeature } from "../features/crafting/crafting-feature";
 import { LodSystem } from "../systems/lod-system";
 import { WeatherSystem } from "../systems/weather-system";
-import { QuickSlotSystem, isConsumableItem } from "../systems/quickslot-system"; import { REPAIR_HAMMER_ID } from "../systems/smithing-controller"; import { dropFromPack } from "../entities/loot";
+import { QuickSlotSystem, isConsumableItem } from "../systems/quickslot-system"; import { REPAIR_HAMMER_ID } from "../systems/smithing-controller"; import { dropFromPack } from "../entities/loot"; import { inFight } from "../systems/fight-check";
 import { WaitSystem } from "../systems/wait-system";
 import { tryAssignQuickSlotFromClick } from "./input-wiring";
 import { actors } from "../entities/actors"; import { Dead, Engaged } from "../core/ecs/actors";
@@ -147,7 +147,7 @@ export function setupGameplaySystems(g: Game): void {
   g.waitSystem = new WaitSystem();
   g.saveSystem.setWaitSystem(g.waitSystem);
   g.eventBus.on("ui:waitConfirm", ({ hours }) => {
-    if (actors.bodies([Engaged], [Dead]).length > 0) { g.ui.showNotification("You cannot wait with enemies nearby.", 2400); return; } // as fast travel: no resting mid-fight
+    if (inFight(actors.bodies([Engaged], [Dead]), g.player.camera.position)) { g.ui.showNotification("You cannot wait with enemies nearby.", 2400); return; } // as fast travel: no resting mid-fight
     const result = g.waitSystem.wait(hours, g.timeSystem, g.player);
     if (result.ok) {
       // Waiting counts as light sleep — resting at an inn restores more.
