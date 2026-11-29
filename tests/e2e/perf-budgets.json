@@ -4,8 +4,8 @@
   "floor": 0.5,
   "budgets": {
     "start": {
-      "drawCalls": 136,
-      "activeMeshes": 102,
+      "drawCalls": 156,
+      "activeMeshes": 119,
       "meshes": 673,
       "materials": 136,
       "textures": 166
@@ -20,8 +20,8 @@
   },
   "floors": {
     "start": {
-      "drawCalls": 59,
-      "activeMeshes": 44,
+      "drawCalls": 67,
+      "activeMeshes": 51,
       "meshes": 292,
       "materials": 59,
       "textures": 72

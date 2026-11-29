@@ -222,7 +222,14 @@ test("a village is built, populated and discovered on entry", async ({ page }) =
     c.rotation.set(0, Math.atan2(dx, dz), 0);
     const baseFov = c.fov;
     g.dialogueSystem.startDialogue(npc);
-    await new Promise((r) => setTimeout(r, 1500));
+    // Until the camera has eased in (a fixed wait came up short under load).
+    let last = Number.NaN;
+    for (let waited = 0; waited < 8000; waited += 200) {
+      await new Promise((r) => setTimeout(r, 200));
+      const now = c.fov + c.rotation.x + c.rotation.y;
+      if (waited >= 1000 && Math.abs(now - last) < 1e-4) break;
+      last = now;
+    }
     // Where the face lands on screen (0..1, y down).
     const eng = g.scene.getEngine();
     // The face as the game aims at it: just under the top of the drawn model (else the capsule's guess).
