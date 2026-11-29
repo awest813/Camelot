@@ -55,8 +55,8 @@ export class QuestTrackingFeature implements Feature {
       });
       const near = this._markers.reduce<QuestMarker | null>((best, m) =>
         !best || (m.x - me.x) ** 2 + (m.z - me.z) ** 2 < (best.x - me.x) ** 2 + (best.z - me.z) ** 2 ? m : best, null);
-      if (near) { host.showPointer(pointerText(near, me, p.heading?.() ?? 0)); return; }
-      // Nowhere known yet: say what the step is, at least.
+      if (near && !host.indoors?.()) { host.showPointer(pointerText(near, me, p.heading?.() ?? 0)); return; }
+      // Nowhere known yet (or indoors): say what the step is, at least.
       const open = def.nodes.find((n) => state.nodes[n.id]?.active && !state.nodes[n.id]?.completed);
       host.showPointer(open ? `◆ ${open.description}` : null);
     };

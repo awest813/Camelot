@@ -62,13 +62,56 @@ export class Loot {
 
     // Metadata for interaction
     this.mesh.metadata = { type: "loot", loot: this };
+
+    // Placed before the ground under it has a body (the starting area's
+    // items, at the first frame), it would fall out of the world for good:
+    // whatever drops far below is put back where it was placed.
+    this._home = position.clone();
+    Loot._watch(scene, this);
   }
 
+  private readonly _home: Vector3;
+
   public dispose(): void {
+      Loot._live.get(this.mesh.getScene())?.delete(this);
       this.mesh.dispose();
       this.physicsAggregate.dispose();
   }
+
+  /** Loot by scene, checked now and then for any that fell out of the world. */
+  private static readonly _live = new WeakMap<Scene, Set<Loot>>();
+
+  private static _watch(scene: Scene, loot: Loot): void {
+    let live = Loot._live.get(scene);
+    if (!live) {
+      const set = new Set<Loot>();
+      live = set;
+      Loot._live.set(scene, set);
+      let frame = 0;
+      scene.onBeforeRenderObservable?.add(() => {
+        if (++frame % 30 !== 0) return;
+        for (const l of set) {
+          if (l.mesh.isDisposed()) { set.delete(l); continue; }
+          if (l.mesh.position.y < FELL_OUT_Y) l._putBack();
+        }
+      });
+    }
+    live.add(loot);
+  }
+
+  /** Back to where it was placed, at rest. */
+  private _putBack(): void {
+    const body = this.physicsAggregate.body;
+    body.disablePreStep = false; // let the body take the mesh's new place
+    this.mesh.position.copyFrom(this._home);
+    body.setLinearVelocity?.(Vector3.Zero());
+    body.setAngularVelocity?.(Vector3.Zero());
+    this.mesh.getScene().onAfterPhysicsObservable?.addOnce(() => { body.disablePreStep = true; });
+  }
 }
+
+/** Below this, a pickup has fallen through the world. */
+const FELL_OUT_Y = -30;
 
 /**
  * Drop one of a pack item at the player's feet, a little ahead (it can be

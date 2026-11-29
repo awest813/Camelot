@@ -68,6 +68,8 @@ export class CellManager {
   private _currentCellId: string = "exterior";
   private _visitedCellIds: Set<string> = new Set(["exterior"]);
   private _activeCellMeshes: Mesh[] = [];
+  /** The current interior's own meshes (empty outdoors). */
+  public get activeCellMeshes(): readonly Mesh[] { return this._activeCellMeshes; }
   private _isTransitioning: boolean = false;
 
   constructor(scene: Scene, player: Player) {

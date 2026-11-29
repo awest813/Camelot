@@ -378,7 +378,7 @@ export function installGameFeatures(game: Game): void {
         count: (id) => game.inventorySystem.items.reduce((n, i) => (i.id === id ? n + i.quantity : n), 0),
         remove: (id, amount) => game.inventorySystem.removeQuantity(id, amount),
       });
-      k.services.provide(QuestsKey, { get engine() { return game.frameworkRuntime.questEngine; }, apply: (t, id, n) => game._quests.apply(t, id, n) }); k.services.provide(QuestTrackHostKey, { showPointer: (t) => game.ui.showQuestPointer(t), refreshLog: () => game.questSystem.refresh(), targetOf: (key) => game._quests.targetId(key) });
+      k.services.provide(QuestsKey, { get engine() { return game.frameworkRuntime.questEngine; }, apply: (t, id, n) => game._quests.apply(t, id, n) }); k.services.provide(QuestTrackHostKey, { showPointer: (t) => game.ui.showQuestPointer(t), refreshLog: () => game.questSystem.refresh(), targetOf: (key) => game._quests.targetId(key), indoors: () => game.cellManager.isInterior });
       k.services.provide(ScheduleKey, { behaviorOf: (npc) => game.scheduleSystem.behaviorOf(npc) });
       k.services.provide(BuildingsKey, { nearBuilding: (x, z, margin) => game._chunks.nearBuilding(x, z, margin) });
       k.services.provide(ModalKey, { suspendGameplay: () => suspendGameplayInput(game), restoreGameplay: () => restoreGameplayInput(game) });

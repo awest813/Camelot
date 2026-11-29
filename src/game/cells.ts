@@ -4,7 +4,7 @@
  * Part of the composition root (moved out of game.ts).
  */
 import type { Game } from "../game";
-import { dressInterior } from "../world/interior-dressing";
+import { dressInterior } from "../world/interior-dressing"; import { RoomClearance } from "../world/room-clearance"; const roomClearance = new RoomClearance();
 
 export function onCellEntered(g: Game, cellId: string, cellName: string): void {
   // Interiors become fast-travel destinations; the open world ("exterior",
@@ -27,7 +27,7 @@ export function onCellEntered(g: Game, cellId: string, cellName: string): void {
 /** Hide the outdoors inside an interior, and dress a freshly built room. */
 export function presentCell(g: Game, cellId: string): void {
   const isInterior = g.cellManager.isInterior;
-  g.world.setVisible(!isInterior);
+  g.world.setVisible(!isInterior); roomClearance.apply(g.scene, isInterior ? g.cellManager.activeCellMeshes : null); // the starting area's forge and chests stand where rooms are built
   if (isInterior) dressInterior(cellId, { scene: g.scene, textures: g.world.textureManager, fireFx: g._env.fireFx });
 }
 

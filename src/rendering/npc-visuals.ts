@@ -28,6 +28,8 @@ export interface NpcVisualsDeps {
   /** Where the rigged character models are served from. */
   modelBase: string;
   animation(): AnimationSystem | undefined;
+  /** True while the player is in an interior: those outside aren't drawn (rooms are built near the origin, among them). */
+  indoors?(): boolean;
 }
 
 export class NpcVisuals {
@@ -108,8 +110,10 @@ export class NpcVisuals {
 
   /** Dragons face the player when fighting, else where they go; they slump on death. */
   private _updateDragons(dt: number, playerPos: Vector3): void {
+    const indoors = this._d.indoors?.() === true;
     for (const [npc, v] of this._dragons) {
       if (v.root.isDisposed()) { this._dragons.delete(npc); continue; }
+      if (v.root.isEnabled(false) === indoors) v.root.setEnabled(!indoors);
       v.t += dt;
       const pos = npc.mesh.position;
       if (npc.isDead) {
@@ -139,11 +143,12 @@ export class NpcVisuals {
 
   /** Rig facing, gait speed, hit flash, detail (LOD from 40 m); far-tier rigs pause. */
   private _updateRigs(dt: number, playerPos: Vector3): void {
+    const indoors = this._d.indoors?.() === true;
     for (const [npc, rig] of this._rigs) {
       // Follow the LOD system's capsule cull so culled NPCs stop drawing too,
       // and the indoors' (a body gone inside is disabled): otherwise a
       // barkeeper asleep indoors still stood at the bar, talked to and gone.
-      const shown = npc.mesh.isVisible && npc.mesh.isEnabled();
+      const shown = npc.mesh.isVisible && npc.mesh.isEnabled() && !indoors;
       if (rig.pivot.isEnabled(false) !== shown) rig.pivot.setEnabled(shown);
       const far = isFar(npc);
       // 40 m and farther (mid and far tiers): the model's LOD.

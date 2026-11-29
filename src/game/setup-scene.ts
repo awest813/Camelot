@@ -48,7 +48,7 @@ export function setupScene(g: Game): void {
     scene: g.scene,
     shadows: g.shadowGenerator,
     modelBase: `${import.meta.env.BASE_URL ?? "/"}model/kaykit/`,
-    animation: () => g.animationSystem,
+    animation: () => g.animationSystem, indoors: () => g.cellManager?.isInterior === true,
   });
   g._npcVisuals.init();
   g._viewModel = new WeaponViewModel(

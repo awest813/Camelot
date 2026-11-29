@@ -409,5 +409,7 @@ export interface QuestTrackHostService {
   refreshLog(): void;
   /** An NPC key's quest target id ("Bandit Archer_2" → "Bandit"). */
   targetOf(key: string): string;
+  /** True in an interior: the outdoors' steps aren't pointed to through its walls. */
+  indoors?(): boolean;
 }
 export const QuestTrackHostKey = createServiceKey<QuestTrackHostService>("quest-track-host");
