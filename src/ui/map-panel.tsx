@@ -211,6 +211,16 @@ export function MapPanel(p: { source: MapSource; onClose(): void; size?: { w: nu
           class="map-panel__sheet"
           style={{ width: `${W}px`, height: `${H}px` }}
           onWheel={(e) => { e.preventDefault(); zoomBy(e.deltaY > 0 ? 1 : -1); }}
+          tabIndex={0} role="application" aria-label="Map sheet: arrow keys pan, + and − zoom"
+          onKeyDown={(e) => {
+            // The keyboard's way to look about: an eighth of the sheet a press.
+            const step = (W / 8) * mpp;
+            const pan: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+            const d = pan[e.key];
+            if (d) { e.preventDefault(); setCentre({ x: centre.x + d[0], z: centre.z + d[1] }); return; }
+            if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomBy(-1); }
+            else if (e.key === "-" || e.key === "_") { e.preventDefault(); zoomBy(1); }
+          }}
           onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY, cx: centre.x, cz: centre.z }; }}
           onPointerMove={(e) => {
             const d = drag.current;
@@ -281,7 +291,7 @@ export function MapPanel(p: { source: MapSource; onClose(): void; size?: { w: nu
             {questMarks.length > 0 && <li><span class="map-panel__legend-mark"><span class="map-panel__legend-quest" /></span>Quest followed</li>}
             <li><span class="map-panel__legend-mark map-panel__legend-mark--me">▲</span>You</li>
           </ul>
-          <p class="map-panel__hint">Wheel to zoom · drag to pan · M or Esc to close</p>
+          <p class="map-panel__hint">Wheel or +/− to zoom · drag or arrow keys to pan · M or Esc to close</p>
         </aside>
       </div>
     </ModalDialog>
