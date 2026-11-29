@@ -136,7 +136,7 @@ export function wireGameplay(g: Game): void {
   // Wire decoupled input adapter after all systems are initialized
   registerModals(g);
   wireInputAdapter(g);
-  loadGamepadOnConnect(g._inputAdapter, () => g.player.camera, (pad) => { g._gamepadInput = pad; pad.menu = { active: () => g.dialogueSystem.isInDialogue || padDomMenu.active(), move: (d) => (g.dialogueSystem.isInDialogue ? g.dialogueSystem.menuMove(d) : padDomMenu.move(d)), confirm: () => (g.dialogueSystem.isInDialogue ? g.dialogueSystem.menuConfirm() : padDomMenu.confirm()), back: () => (g.dialogueSystem.isInDialogue ? g.dialogueSystem.endDialogue() : padDomMenu.back()) }; }); // a conversation, else any open window
+  loadGamepadOnConnect(g._inputAdapter, () => g.player.camera, (pad) => { g._gamepadInput = pad; pad.lookScale = 800 / (g.player.camera.angularSensibility || 800); pad.menu = { active: () => g.dialogueSystem.isInDialogue || padDomMenu.active(), move: (d) => (g.dialogueSystem.isInDialogue ? g.dialogueSystem.menuMove(d) : padDomMenu.move(d)), confirm: () => (g.dialogueSystem.isInDialogue ? g.dialogueSystem.menuConfirm() : padDomMenu.confirm()), back: () => (g.dialogueSystem.isInDialogue ? g.dialogueSystem.endDialogue() : padDomMenu.back()) }; }); // a conversation, else any open window
 
   // Game loop logic will go here
   g.scene.onBeforeRenderObservable.add(() => {

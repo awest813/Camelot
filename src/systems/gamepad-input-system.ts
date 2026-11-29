@@ -64,6 +64,8 @@ export class GamepadInputSystem {
    * leaves, the D-pad moves the highlight, and the sticks leave the camera be.
    */
   public menu: { active(): boolean; move(step: number): void; confirm(): void; back(): void } | null = null;
+  /** The look speed scale (the Look Sensitivity setting: 1 is standard). */
+  public lookScale = 1;
 
   public update(dt: number): void {
     if (this._activeGamepadIndex === null) return;
@@ -108,9 +110,10 @@ export class GamepadInputSystem {
     if (Math.abs(this.rightStickX) < AXIS_DEADZONE && Math.abs(this.rightStickY) < AXIS_DEADZONE) return;
 
     const cam = this._camera;
-    cam.rotation.y += this.rightStickX * RIGHT_STICK_SENSITIVITY * dt;
+    const speed = RIGHT_STICK_SENSITIVITY * this.lookScale;
+    cam.rotation.y += this.rightStickX * speed * dt;
     cam.rotation.x = Math.max(CAMERA_PITCH_MIN, Math.min(CAMERA_PITCH_MAX,
-      cam.rotation.x + this.rightStickY * RIGHT_STICK_SENSITIVITY * dt));
+      cam.rotation.x + this.rightStickY * speed * dt));
   }
 
   public resetCameraPitch(): void {

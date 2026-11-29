@@ -289,7 +289,7 @@ export function installGameFeatures(game: Game): void {
         applyTier: (tier) => { game.lodSystem?.setQuality(tier); }, // the rest of the tier when the game next starts
         setDamageTaken: (m) => { game.combatSystem.difficultyMultiplier = m; },
         get audio() { return game.audioSystem; },
-        setLookSensibility: (v) => { if (game.player?.camera) game.player.camera.angularSensibility = v; },
+        setLookSensibility: (v) => { if (game.player?.camera) game.player.camera.angularSensibility = v; if (game._gamepadInput) game._gamepadInput.lookScale = 800 / v; }, // the pad's look follows the setting too (800: standard)
         toggleFullscreen: getDesktopBridge() ? () => { void getDesktopBridge()?.toggleFullscreen(); } : null,
         paused: () => game.isPaused,
       });
