@@ -163,6 +163,23 @@ export class Player {
       if (this.autoRun && this.camera.inputs.attachedToElement) this._stepForward();
   }
 
+  /**
+   * One frame of walking from a stick (forward and right, -1..1), level with
+   * the ground and through the camera's collision-checked move, as keys do.
+   */
+  public moveFlat(forward: number, right: number): void {
+    const f = this.camera.getDirection(Vector3.Forward());
+    f.y = 0;
+    if (f.lengthSquared() < 1e-6) return;
+    f.normalize();
+    const r = new Vector3(f.z, 0, -f.x); // right of forward, on the ground
+    const move = f.scaleInPlace(forward).addInPlace(r.scaleInPlace(right));
+    const len = move.length();
+    if (len > 1) move.scaleInPlace(1 / len);
+    const speed = (this.camera as unknown as { _computeLocalCameraSpeed?(): number })._computeLocalCameraSpeed?.() ?? this.camera.speed;
+    this.camera.cameraDirection.addInPlace(move.scaleInPlace(speed));
+  }
+
   /** One frame of walking along the flat look direction, as holding W would. */
   private _stepForward(): void {
     const f = this.camera.getDirection(Vector3.Forward());

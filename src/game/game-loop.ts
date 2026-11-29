@@ -147,9 +147,9 @@ export function syncWeaponArchetype(g: Game): void {
 }
 
 export function runFrame(g: Game): void {
-  if (g.isPaused) return;
-
   const frameDelta = g.engine.getDeltaTime() / 1000;
+  // The pad works the menus while paused too (the pause menu, the title).
+  if (g.isPaused) { g._gamepadInput?.update(frameDelta); return; }
 
   const scaleLevel = g._adaptiveRes?.update(frameDelta, g.engine.getFps());
   if (scaleLevel) g.engine.setHardwareScalingLevel(scaleLevel);
@@ -163,11 +163,7 @@ export function runFrame(g: Game): void {
     const lx = pad.leftStickX;
     const ly = pad.leftStickY;
     if (Math.abs(lx) > 0.15 || Math.abs(ly) > 0.15) {
-      const speed = g.player.camera.speed * frameDelta * 60;
-      const forward = g.player.getForwardDirection(1);
-      const right = Vector3.Cross(forward, Vector3.Up()).normalize();
-      const moveVec = forward.scale(ly * speed).add(right.scale(lx * speed));
-      g.player.camera.position.addInPlace(moveVec);
+      g.player.moveFlat(ly, lx); // through the camera's collision-checked move, level with the ground
     }
   }
 

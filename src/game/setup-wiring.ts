@@ -6,7 +6,7 @@
  */
 import type { Game } from "../game";
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent";
-import { PointerEventTypes } from "@babylonjs/core/Events/pointerEvents";
+import { PointerEventTypes } from "@babylonjs/core/Events/pointerEvents"; import { padDomMenu } from "../ui/pad-dom-menu";
 import { KeyboardEventTypes } from "@babylonjs/core/Events/keyboardEvents";
 import { getDesktopBridge } from "../platform/desktop-bridge";
 import { seedGameRandomness } from "./game-services";
@@ -136,7 +136,7 @@ export function wireGameplay(g: Game): void {
   // Wire decoupled input adapter after all systems are initialized
   registerModals(g);
   wireInputAdapter(g);
-  loadGamepadOnConnect(g._inputAdapter, () => g.player.camera, (pad) => { g._gamepadInput = pad; pad.menu = { active: () => g.dialogueSystem.isInDialogue, move: (d) => g.dialogueSystem.menuMove(d), confirm: () => g.dialogueSystem.menuConfirm(), back: () => g.dialogueSystem.endDialogue() }; });
+  loadGamepadOnConnect(g._inputAdapter, () => g.player.camera, (pad) => { g._gamepadInput = pad; pad.menu = { active: () => g.dialogueSystem.isInDialogue || padDomMenu.active(), move: (d) => (g.dialogueSystem.isInDialogue ? g.dialogueSystem.menuMove(d) : padDomMenu.move(d)), confirm: () => (g.dialogueSystem.isInDialogue ? g.dialogueSystem.menuConfirm() : padDomMenu.confirm()), back: () => (g.dialogueSystem.isInDialogue ? g.dialogueSystem.endDialogue() : padDomMenu.back()) }; }); // a conversation, else any open window
 
   // Game loop logic will go here
   g.scene.onBeforeRenderObservable.add(() => {
