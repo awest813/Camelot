@@ -31,6 +31,10 @@ import { FeedbackKey, ModalKey, PlayerKey, PurseKey, ownSave } from "../services
 export interface MountHostService {
   /** Whether gameplay actions are allowed now (not paused, not talking). */
   canAct(): boolean;
+  /** In a room (no riding there). */
+  indoors?(): boolean;
+  /** Someone near is fighting the player (no getting into the saddle then). */
+  inFight?(): boolean;
   setMoveSpeedMultiplier(multiplier: number): void;
   unlockAchievement(id: string): void;
   give(item: Item): void;
@@ -55,6 +59,8 @@ export const MountHostKey = createServiceKey<MountHostService>("mount-host");
 export const MountsKey = createServiceKey<MountsService>("mounts");
 
 const STABLE_MASTER = "Ostler";
+/** How near (m) a standing horse must be to swing into its saddle. */
+const MOUNT_REACH = 10;
 
 /** A horse left standing: which, where, facing. */
 interface Parked { horseId: string; x: number; y: number; z: number; yaw: number }
@@ -178,6 +184,8 @@ export class MountsFeature implements Feature {
   private _parked: Parked | null = null;
   /** A horse bought since the last ride: O calls it rather than the old one. */
   private _justBought: string | null = null;
+  /** Restoring a save (a mount there is no news). */
+  private _loading = false;
   /** Bumped on every change, so a model that finishes loading late is dropped. */
   private _bodyToken = 0;
   private _bob = 0;
@@ -201,7 +209,10 @@ export class MountsFeature implements Feature {
       // Where a horse was left standing travels with the save too.
       save: () => ({ ...this.horses.getSaveState(), parked: this._parked }),
       load: (data) => {
-        if (data) this.horses.restoreFromSave(data as never); // a mounted save re-mounts (onMount sets the speed)
+        // A mounted save re-mounts (onMount sets the speed), quietly: no
+        // "Mounted" notice, and nothing changed to autosave.
+        this._loading = true;
+        try { if (data) this.horses.restoreFromSave(data as never); } finally { this._loading = false; }
         if (!this.horses.isMounted) s.get(MountHostKey).setMoveSpeedMultiplier(1); // on foot in the save: walk
         this._clearBodies();
         if (this.horses.isMounted) this._ride(this.horses.currentHorse!.id);
@@ -220,6 +231,7 @@ export class MountsFeature implements Feature {
     this.horses.onMount = (horse, speed) => {
       host().setMoveSpeedMultiplier(speed);
       this._ride(horse.id);
+      if (this._loading) return;
       feedback().notify(`Mounted ${horse.name}`, 1800);
       host().unlockAchievement("ACH_SADDLED");
       feedback().markDirty();
@@ -300,8 +312,15 @@ export class MountsFeature implements Feature {
           return;
         }
         const owned = this.horses.ownedHorses;
+        const parked = this._parked;
+        const me = s.tryGet(PlayerKey)?.position();
         if (owned.length === 0) feedback().notify("You don't own a horse. The ostler at a village inn sells them.", 2500);
-        else {
+        else if (host().indoors?.()) feedback().notify("There's no riding indoors.", 2000);
+        else if (host().inFight?.()) feedback().notify("Not with a fight on: you'd be pulled from the saddle.", 2200);
+        // A horse left standing somewhere is mounted there (one just bought is brought round).
+        else if (!this._justBought && parked && me && (parked.x - me.x) ** 2 + (parked.z - me.z) ** 2 > MOUNT_REACH * MOUNT_REACH) {
+          feedback().notify("Your horse is where you left it. Walk to it to mount.", 2400);
+        } else {
           const pick = [this._justBought, this._parked?.horseId].find((id) => id && owned.some((h) => h.id === id));
           this._justBought = null;
           this.horses.mountHorse(pick ?? owned[0].id);
@@ -323,6 +342,8 @@ export class MountsFeature implements Feature {
       },
     });
     ctx.on("dialogue:action", ({ eventId }) => { if (eventId === "stable:open") this._stableAfterTalk = true; });
+    // Through a door you go on foot: the horse waits outside it.
+    ctx.on("portal:entered", () => { if (this.horses.isMounted) this.horses.dismountHorse(); });
     ctx.on("dialogue:closed", () => {
       if (!this._stableAfterTalk) return;
       this._stableAfterTalk = false;

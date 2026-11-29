@@ -10,6 +10,7 @@ function setup(opts: { gold?: number } = {}) {
   let gold = opts.gold ?? 2000;
   let speed = 1;
   let canAct = true;
+  let indoors = false, fighting = false;
   const notes: string[] = [];
   const given: Item[] = [];
   const pack: Item[] = [{ id: "iron_ingot", name: "Iron Ingot", description: "", stackable: true, quantity: 2, weight: 1 }];
@@ -24,6 +25,8 @@ function setup(opts: { gold?: number } = {}) {
   });
   k.services.provide(MountHostKey, {
     canAct: () => canAct,
+    indoors: () => indoors,
+    inFight: () => fighting,
     setMoveSpeedMultiplier: (m) => { speed = m; },
     unlockAchievement: vi.fn(),
     give: (item) => { given.push(item); },
@@ -35,6 +38,7 @@ function setup(opts: { gold?: number } = {}) {
   return {
     k, feature, notes, given, pack, modal, codecs, mounts: k.services.get(MountsKey),
     gold: () => gold, speed: () => speed, block: () => { canAct = false; },
+    setIndoors: (v: boolean) => { indoors = v; }, setFighting: (v: boolean) => { fighting = v; },
   };
 }
 
@@ -166,5 +170,22 @@ describe("MountsFeature — the horse in the world", () => {
     k.uninstall("mounts");
     expect(scene.getTransformNodeByName("horse_black_stallion")).toBeNull();
     scene.dispose();
+  });
+
+  it("no riding indoors or mid-fight; through a door you go on foot", async () => {
+    const t = setup({ gold: 800 });
+    expect(t.mounts.horses.purchaseHorse("Ostler", "bay_mare", 800)).toBeGreaterThan(0);
+    t.setIndoors(true);
+    t.mounts.toggleMount();
+    expect(t.notes.at(-1)).toMatch(/no riding indoors/);
+    t.setIndoors(false);
+    t.setFighting(true);
+    t.mounts.toggleMount();
+    expect(t.notes.at(-1)).toMatch(/fight/);
+    t.setFighting(false);
+    t.mounts.toggleMount();
+    expect(t.mounts.horses.isMounted).toBe(true);
+    t.k.events.emit("portal:entered", { portalId: "door" });
+    expect(t.mounts.horses.isMounted).toBe(false);
   });
 });

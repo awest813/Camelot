@@ -497,7 +497,7 @@ export function installGameFeatures(game: Game): void {
       pets.pets.grantPet("pet_wolf"); // a starter wolf companion for new games
 
       k.services.provide(MountHostKey, {
-        canAct: () => !isCombatInputBlocked(game), // not over another menu either
+        canAct: () => !isCombatInputBlocked(game), indoors: () => game.cellManager.isInterior, inFight: () => inFight(actors.bodies([Engaged], [Dead]), game.player.camera.position), // not over another menu either
         setMoveSpeedMultiplier: (m) => { game.player.speedMultiplier = Math.max(0, m); },
         unlockAchievement: (id) => { game._achievements?.unlock(id as never); }, give: (item) => { game.inventorySystem.addItem(item); }, carried: () => game.inventorySystem.items, take: (id) => game.inventorySystem.removeItem(id, 1),
       });
