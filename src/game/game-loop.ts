@@ -7,7 +7,7 @@ import type { Game } from "../game";
 import { type HudSources } from "../ui/hud-presenter";
 import { weaponArchetypeOf } from "./weapon-archetype";
 import { updateDynamicWorldEventsOnHourChange } from "./rewards";
-import { recoverFallenNpc } from "./npcs";
+import { recoverFallenNpc } from "./npcs"; import { FallGuard } from "../systems/fall-guard"; const fallGuard = new FallGuard();
 import { isCombatInputBlocked } from "./play-focus";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector"; import { owedTimeOf } from "../core/owed-time";
 
@@ -37,6 +37,7 @@ export function updateGameplayStep(g: Game, deltaTime: number): void {
   for (const npc of g.scheduleSystem.npcs) {
     if (npc.mesh.position.y < NPC_FALL_RECOVERY_Y && !npc.isDead) recoverFallenNpc(g, npc);
   }
+  if (fallGuard.update(deltaTime, g.player.camera.position)) g.ui.showNotification("You find your footing again.", 2200); // fell out of the world
   g._npcVisuals.update(deltaTime, g.player.camera.position, g.scheduleSystem.npcs);
   g.interactionSystem.update();
 
