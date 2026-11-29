@@ -27,7 +27,7 @@ export function onCellEntered(g: Game, cellId: string, cellName: string): void {
 /** Hide the outdoors inside an interior, and dress a freshly built room. */
 export function presentCell(g: Game, cellId: string): void {
   const isInterior = g.cellManager.isInterior;
-  g.world.setVisible(!isInterior); roomClearance.apply(g.scene, isInterior ? g.cellManager.activeCellMeshes : null); // the starting area's forge and chests stand where rooms are built
+  g.world.setVisible(!isInterior); g.audioSystem?.setIndoors(isInterior); roomClearance.apply(g.scene, isInterior ? g.cellManager.activeCellMeshes : null); // the starting area's forge and chests stand where rooms are built
   if (isInterior) dressInterior(cellId, { scene: g.scene, textures: g.world.textureManager, fireFx: g._env.fireFx });
 }
 
@@ -71,7 +71,8 @@ export function cleanupCollectedLoot(g: Game): void {
   for (const mesh of g.scene.meshes.slice()) {
       if (mesh.metadata?.type === 'loot') {
           const loot = mesh.metadata.loot;
-          if (collectedIds.has(loot.item.id) || (loot.pickupKey && g.containerSystem.takenPickups.has(loot.pickupKey))) {
+          // (By id only for one-of-a-kind placed loot: a foe's dropped sword isn't the one in your pack.)
+          if ((!loot.dropped && collectedIds.has(loot.item.id)) || (loot.pickupKey && g.containerSystem.takenPickups.has(loot.pickupKey))) {
               loot.dispose();
           }
       }

@@ -643,7 +643,8 @@ export class CombatSystem {
     for (const npc of this.npcs) {
       if (npc.isDead) continue;
       npc.huntTimer = 0;
-      if (npc.aiState === AIState.IDLE || npc.aiState === AIState.PATROL) { npc.provoked = false; continue; }
+      npc.attention = 0;
+      if (npc.aiState === AIState.IDLE || npc.aiState === AIState.PATROL) { npc.provoked = false; npc.isAggressive = false; continue; }
       this._transitionTo(npc, npc.patrolPoints?.length ? AIState.RETURN : AIState.IDLE);
       npc.provoked = false;
     }

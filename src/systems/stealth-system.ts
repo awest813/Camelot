@@ -11,6 +11,8 @@ export type MovementMode = "crouching" | "walking" | "running";
 
 export interface StealthSnapshot {
   isCrouching: boolean;
+  /** Seconds left unseen (Fade, the Unseen draught, the Under the Hill omen). */
+  unseenSeconds?: number;
 }
 
 /** Detection field-of-view half-angle: 36° → 72° total cone. */
@@ -341,10 +343,12 @@ export class StealthSystem {
   // ── Persistence ───────────────────────────────────────────────────────────
 
   public getSaveState(): StealthSnapshot {
-    return { isCrouching: this.isCrouching };
+    return { isCrouching: this.isCrouching, ...(this.unseenSeconds > 0 ? { unseenSeconds: this.unseenSeconds } : {}) };
   }
 
   public restoreFromSave(snapshot: StealthSnapshot): void {
+    const unseen = snapshot?.unseenSeconds;
+    this.unseenSeconds = typeof unseen === "number" && Number.isFinite(unseen) ? Math.max(0, unseen) : 0;
     if (snapshot?.isCrouching && !this.isCrouching) {
       this.toggleCrouch();
     } else if (!snapshot?.isCrouching && this.isCrouching) {

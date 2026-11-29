@@ -37,6 +37,8 @@ export interface SwimmingSaveState {
   currentBreath: number;
   maxBreath: number;
   isSubmerged: boolean;
+  /** Seconds of water breathing left (Breath of the Lake). */
+  waterBreathingSeconds?: number;
 }
 
 // ── System ────────────────────────────────────────────────────────────────────
@@ -213,11 +215,14 @@ export class SwimmingSystem {
       currentBreath: this._currentBreath,
       maxBreath: this._maxBreath,
       isSubmerged: this._isSubmerged,
+      ...(this.waterBreathingSeconds > 0 ? { waterBreathingSeconds: this.waterBreathingSeconds } : {}),
     };
   }
 
   /** Restore state from a previously serialized snapshot. */
   public restoreFromSave(state: SwimmingSaveState): void {
+    const breathing = state.waterBreathingSeconds;
+    this.waterBreathingSeconds = typeof breathing === "number" && Number.isFinite(breathing) ? Math.max(0, breathing) : 0;
     this._maxBreath = Math.max(1, state.maxBreath ?? DEFAULT_MAX_BREATH);
     this._currentBreath = Math.min(
       Math.max(0, state.currentBreath ?? this._maxBreath),

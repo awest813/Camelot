@@ -329,3 +329,15 @@ describe("SwimmingSystem — persistence", () => {
     expect(sys.currentBreath).toBe(0);
   });
 });
+
+describe("SwimmingSystem — water breathing is saved", () => {
+  it("keeps Breath of the Lake across a load; an older save ends it", () => {
+    const a = new SwimmingSystem();
+    a.waterBreathingSeconds = 20;
+    const b = new SwimmingSystem();
+    b.restoreFromSave(JSON.parse(JSON.stringify(a.getSaveState())));
+    expect(b.waterBreathingSeconds).toBe(20);
+    b.restoreFromSave({ currentBreath: 10, maxBreath: 10, isSubmerged: false });
+    expect(b.waterBreathingSeconds).toBe(0);
+  });
+});

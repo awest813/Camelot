@@ -171,6 +171,15 @@ describe("StealthSystem", () => {
     expect(restored.isCrouching).toBe(true);
   });
 
+  it("a Fade in effect is saved; a save from before it ends the cloak on load", () => {
+    stealthSystem.unseenSeconds = 12;
+    const restored = new StealthSystem(mockPlayer, [], mockUI);
+    restored.restoreFromSave(stealthSystem.getSaveState());
+    expect(restored.unseenSeconds).toBe(12);
+    restored.restoreFromSave({ isCrouching: false });
+    expect(restored.unseenSeconds).toBe(0);
+  });
+
   // ── Shadow factor ──────────────────────────────────────────────────────────
 
   it("shadowFactor defaults to 1.0 (fully lit)", () => {

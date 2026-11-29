@@ -195,7 +195,7 @@ export function installGameFeatures(game: Game): void {
           quantity: d.quantity ?? 1, weight: d.weight, stats: d.stats, slot: d.slot as Item["slot"],
         })),
         resolveLeveled: (listId, level) => game.leveledListSystem.resolve(listId, level).value ?? null,
-        drop: (at, item) => { new Loot(game.scene, at, item); },
+        drop: (at, item) => { new Loot(game.scene, at, item).dropped = true; },
       });
       k.install(new SpoilsFeature());
       // The maxima: attributes + omen + diseases + fortify/burden effects; a load resets them to the attributes' first.

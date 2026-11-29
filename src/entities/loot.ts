@@ -14,6 +14,8 @@ export class Loot {
   public physicsAggregate: PhysicsAggregate;
   /** A one-of-a-kind pickup placed every session (the starting area's): once taken, gone for good (saved). */
   public pickupKey?: string;
+  /** Dropped in play (a foe's spoils, the player's own): an item of a kind, not one of a kind. */
+  public dropped = false;
 
   private static _equipMatCache = new WeakMap<Scene, StandardMaterial>();
   private static _consumableMatCache = new WeakMap<Scene, StandardMaterial>();
@@ -127,6 +129,6 @@ export function dropFromPack(
   if (!pack.removeInstance(item, 1)) return false;
   const ahead = from.getDirection(Vector3.Forward());
   const at = new Vector3(from.position.x + ahead.x * 1.2, from.position.y - 0.6, from.position.z + ahead.z * 1.2);
-  new Loot(scene, at, one);
+  new Loot(scene, at, one).dropped = true;
   return true;
 }

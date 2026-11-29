@@ -78,7 +78,9 @@ export class PetsFeature implements Feature {
   private _sinceStruck = Number.POSITIVE_INFINITY;
 
   public install(ctx: FeatureContext): void {
-    ownSave(ctx, { key: "pets", save: () => this.pets.getSaveState(), load: (data) => { if (data) this.pets.restoreFromSave(data as never); } });
+    // A load puts the companion as the save had it: this session's body (and
+    // any summoned familiar) goes first; the restore re-summons a saved one.
+    ownSave(ctx, { key: "pets", save: () => this.pets.getSaveState(), load: (data) => { this._despawn(); this._dismissFamiliar(); if (data) this.pets.restoreFromSave(data as never); } });
     const s = ctx.kernel.services;
     this._services = s;
     const events = ctx.kernel.events;

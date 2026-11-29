@@ -409,6 +409,9 @@ export class AudioSystem {
     this._playTone("sine", 55, 30, 0.25, 2.5, t + 0.1);
   }
 
+  /** Indoors (muffled, the weather shut out) or out. Kept in step on entering a cell, a load or a journey. */
+  public setIndoors(indoors: boolean): void { this._setIndoors(indoors); }
+
   private _setIndoors(indoors: boolean): void {
     this._indoors = indoors;
     this._mixAmbience();

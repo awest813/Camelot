@@ -19,8 +19,8 @@ export function wireEarlyReactions(g: Game): void {
   bus.on("save:loaded", () => {
     cleanupCollectedLoot(g);
     hydrateCellAfterLoad(g);
-    // Saved equipment bypasses equip() — re-sync the weapon archetype.
-    syncWeaponArchetype(g);
+    // Saved equipment bypasses equip() — re-sync the weapon archetype; and a load is no time to be mid-fight or mid-draw.
+    syncWeaponArchetype(g); g.combatSystem.calmAll(); g.projectileSystem.cancelDraw();
     // The bandit bounty is live or done in this save, or still to come (a save from before it).
     g._banditQuestStarted = g.frameworkRuntime.questEngine.getQuestStatus("quest_bandit_bounty") !== "inactive";
   });
