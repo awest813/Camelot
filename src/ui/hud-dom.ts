@@ -41,6 +41,8 @@ export class HudDom {
   public readonly level: HTMLDivElement;
   public readonly notifications: HTMLDivElement;
   public readonly compass: HTMLDivElement;
+  /** Under the compass: the followed quest's step, how far, which way. */
+  public readonly questPointer: HTMLDivElement;
   public readonly clock: HTMLDivElement;
   public readonly stealth: HTMLDivElement;
   public readonly combatState: HTMLDivElement;
@@ -86,6 +88,10 @@ export class HudDom {
 
     this.compass = el("div", "hud-compass", this.root);
     this.compass.setAttribute("aria-label", "Compass");
+    this.questPointer = el("div", "hud-quest-pointer", this.root);
+    this.questPointer.setAttribute("role", "status");
+    this.questPointer.setAttribute("aria-label", "Quest followed");
+    this.questPointer.hidden = true;
     this.clock = el("div", "hud-clock", this.root);
     this.stealth = el("div", "hud-stealth", this.root);
     this.stealth.setAttribute("role", "status");

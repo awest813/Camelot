@@ -10,7 +10,7 @@ import type { Feature, FeatureContext } from "../../core/kernel";
 import { createServiceKey } from "../../core/kernel";
 import { LazyPanel } from "../../ui/lazy-panel";
 import type { MapPanelView, MapSource } from "../../ui/map-panel";
-import { FastTravelKey, GameplayKey, LandmarksKey, ModalKey, PlayerKey, WorldInfoKey, declareStateless } from "../services";
+import { FastTravelKey, GameplayKey, LandmarksKey, ModalKey, PlayerKey, QuestTrackKey, WorldInfoKey, declareStateless } from "../services";
 
 export interface MapService {
   /** M: open the map over play, or close it. */
@@ -44,6 +44,7 @@ export class MapFeature implements Feature {
         const kind = p.id.startsWith("site_") ? p.id.split("_")[1] : "village";
         return { ...p, kind, cleared: s.tryGet(LandmarksKey)?.isCleared?.(p.id) ?? false };
       }),
+      quests: () => s.tryGet(QuestTrackKey)?.markers() ?? [],
     };
     const close = () => {
       this.panel.close();

@@ -169,6 +169,8 @@ export interface GameEvents {
   /** Shift+click in the pack: drop one of it at the player's feet. */
   "ui:inventoryItemDrop": { item: Item };
   "ui:inventoryClosed": Record<string, never>;
+  /** The quest log's "Follow": mark this quest's steps (null: none). */
+  "ui:questTrack": { questId: string | null };
   "ui:waitConfirm": { hours: number };
   "ui:attributeSpend": { name: AttributeName };
   /** A panel closed from inside it; the game closes it through its registry. */

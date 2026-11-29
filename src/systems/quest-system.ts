@@ -43,6 +43,8 @@ export interface Quest {
   isFailed?: boolean;
   reward?: string;
   xpReward?: number;
+  /** The quest the player follows (its steps marked on the map and compass). */
+  isTracked?: boolean;
 }
 
 export interface QuestSaveState {
@@ -64,6 +66,8 @@ export class QuestSystem {
 
   private _ui: UIManager;
   private _engine: (() => QuestGraphEngine | null) | null = null;
+  /** The quest the player follows, if any. Set by the game. */
+  public trackedId: (() => string | null) | null = null;
   /** How many of an item the player carries (a delivery shows what's in hand). Set by the game. */
   public carried: ((itemId: string) => number) | null = null;
   public isLogOpen: boolean = false;
@@ -166,6 +170,7 @@ export class QuestSystem {
         isFailed: state.status === "failed",
         reward: rewards.length ? rewards.join(", ") : undefined,
         xpReward: def.xpReward,
+        ...(this.trackedId?.() === id ? { isTracked: true } : {}),
       });
     }
     return out;

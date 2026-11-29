@@ -46,6 +46,8 @@ export interface MapSource {
   pond(cx: number, cz: number): boolean;
   player(): { x: number; z: number; heading: number };
   places(): readonly MapPlace[];
+  /** The followed quest's open steps (gold marks), if any. */
+  quests?(): ReadonlyArray<{ label: string; x: number; z: number }>;
 }
 
 /** Washes of colour under the ink, one per biome (drawn over parchment). */
@@ -194,6 +196,7 @@ export function MapPanel(p: { source: MapSource; onClose(): void; size?: { w: nu
   const at = (pt: { x: number; z: number }) => project(pt, centre, mpp, W, H);
   const mine = at(me);
   const places = src.places();
+  const questMarks = src.quests?.() ?? [];
   const shown = places.map((pl) => ({ ...pl, ...at(pl) })).filter((q) => q.px >= -40 && q.px <= W + 40 && q.py >= -20 && q.py <= H + 20);
   const spots = labelSpots(shown, [at(me)]);
   const biomesShown = (Object.keys(BIOME_WASH) as BiomeType[]);
@@ -232,6 +235,16 @@ export function MapPanel(p: { source: MapSource; onClose(): void; size?: { w: nu
               </button>
             );
           })}
+          {questMarks.map((m, i) => {
+            const q = at(m);
+            // Off the sheet: pinned to its edge, pointing the way.
+            const px = Math.max(8, Math.min(W - 8, q.px)), py = Math.max(8, Math.min(H - 8, q.py));
+            const off = px !== q.px || py !== q.py;
+            return (
+              <button key={`quest-${i}`} type="button" class={`map-panel__quest${off ? " is-off" : ""}`} style={{ left: `${px}px`, top: `${py}px` }}
+                title={m.label} aria-label={`Quest: ${m.label} (centre the map here)`} onClick={() => setCentre({ x: m.x, z: m.z })} />
+            );
+          })}
           <span class="map-panel__me" role="img" aria-label="You are here"
             style={{ left: `${mine.px}px`, top: `${mine.py}px`, transform: `translate(-50%, -50%) rotate(${me.heading}rad)` }}>▲</span>
           <div class="map-panel__rose" aria-hidden="true"><span>N</span></div>
@@ -265,6 +278,7 @@ export function MapPanel(p: { source: MapSource; onClose(): void; size?: { w: nu
             {kindsKnown.map((k) => (
               <li key={k}><span class="map-panel__legend-mark"><PlaceMark kind={k} className="map-panel__legend-icon" /></span>{PLACE_MARKS[k].label}</li>
             ))}
+            {questMarks.length > 0 && <li><span class="map-panel__legend-mark"><span class="map-panel__legend-quest" /></span>Quest followed</li>}
             <li><span class="map-panel__legend-mark map-panel__legend-mark--me">▲</span>You</li>
           </ul>
           <p class="map-panel__hint">Wheel to zoom · drag to pan · M or Esc to close</p>

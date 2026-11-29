@@ -21,7 +21,7 @@ export const ONBOARDING_STEPS: ReadonlyArray<{ id: OnboardingStepId; message: st
   { id: "inventory", message: "Press I to open your inventory. Equip gear from there when you find items in the world.", advanceHint: "Open inventory with I, or press Space to skip ahead." },
   { id: "interact", message: "Face loot or a friendly NPC and press E to take items or start a conversation.", advanceHint: "Use E on something, or press Space to continue." },
   { id: "sneak", message: "Press C to crouch and sneak. Stay undetected and press E behind an NPC to pickpocket.", advanceHint: "Try crouching with C, or press Space to continue." },
-  { id: "quests", message: "Press J to open the quest log and track objectives.", advanceHint: "Open the log with J, or press Space to finish tips." },
+  { id: "quests", message: "Press J for the quest log. The quest you follow (◆) is marked on the map (M) and under the compass.", advanceHint: "Open the log with J, or press Space to finish tips." },
 ];
 
 export interface OnboardingHostService {

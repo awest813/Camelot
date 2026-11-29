@@ -13,7 +13,7 @@ import { Loot } from "../entities/loot";
 import { VillageRaidFeature } from "../features/village-raids/raid-feature";
 import { actors } from "../entities/actors";
 import { Aggressive, Dead, Engaged } from "../core/ecs/actors";
-import { undeclaredFeatures, ActorsKey, AnimationKey, FlagsKey, SavesKey, BuildingsKey, ClockKey, FeedbackKey, GameplayKey, InventoryKey, PurseKey, SkillsKey, LootKey, LooksKey, ModalKey, PlayerKey, QuestsKey, TitleHostKey, ScheduleKey, SiteBuilderKey, WorldInfoKey, WorldStateKey } from "../features/services";
+import { undeclaredFeatures, ActorsKey, AnimationKey, FlagsKey, SavesKey, BuildingsKey, ClockKey, FeedbackKey, GameplayKey, InventoryKey, PurseKey, SkillsKey, LootKey, LooksKey, ModalKey, PlayerKey, QuestsKey, QuestTrackHostKey, QuestTrackKey, TitleHostKey, ScheduleKey, SiteBuilderKey, WorldInfoKey, WorldStateKey } from "../features/services";
 import { VillagesFeature } from "../features/villages/villages-feature";
 import { WorldSitesFeature } from "../features/world-sites/world-sites-feature";
 import { LandmarksFeature } from "../features/landmarks/landmarks-feature";
@@ -55,7 +55,7 @@ import { despawnNpc } from "./npcs";
 import { isCombatInputBlocked, suspendGameplayInput, restoreGameplayInput } from "./play-focus";
 import { TitleFeature } from "../features/title/title-feature";
 import { WorldSeedFeature } from "../features/world-seed/world-seed-feature";
-import { MapFeature } from "../features/map/map-feature";
+import { MapFeature } from "../features/map/map-feature"; import { QuestTrackingFeature } from "../features/quest-tracking/quest-tracking-feature";
 
 /**
  * Provide the services features use and install the features.  Services
@@ -304,7 +304,7 @@ export function installGameFeatures(game: Game): void {
         skip: () => /[?&]replay=/.test(location.search),
       });
       k.install(new TitleFeature());
-      k.install(new MapFeature());
+      k.install(new MapFeature()); k.install(new QuestTrackingFeature()); game.questSystem.trackedId = () => k.services.tryGet(QuestTrackKey)?.tracked() ?? null; // the quest followed (map, compass, log)
       k.services.provide(DialogueHostKey, {
         get trainers() { return game.trainerSystem; },
         skillName: (id) => game.skillProgressionSystem.getSkill(id as never)?.name ?? id,
@@ -378,7 +378,7 @@ export function installGameFeatures(game: Game): void {
         count: (id) => game.inventorySystem.items.reduce((n, i) => (i.id === id ? n + i.quantity : n), 0),
         remove: (id, amount) => game.inventorySystem.removeQuantity(id, amount),
       });
-      k.services.provide(QuestsKey, { get engine() { return game.frameworkRuntime.questEngine; }, apply: (t, id, n) => game._quests.apply(t, id, n) });
+      k.services.provide(QuestsKey, { get engine() { return game.frameworkRuntime.questEngine; }, apply: (t, id, n) => game._quests.apply(t, id, n) }); k.services.provide(QuestTrackHostKey, { showPointer: (t) => game.ui.showQuestPointer(t), refreshLog: () => game.questSystem.refresh(), targetOf: (key) => game._quests.targetId(key) });
       k.services.provide(ScheduleKey, { behaviorOf: (npc) => game.scheduleSystem.behaviorOf(npc) });
       k.services.provide(BuildingsKey, { nearBuilding: (x, z, margin) => game._chunks.nearBuilding(x, z, margin) });
       k.services.provide(ModalKey, { suspendGameplay: () => suspendGameplayInput(game), restoreGameplay: () => restoreGameplayInput(game) });

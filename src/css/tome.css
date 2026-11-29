@@ -1869,6 +1869,23 @@
   text-decoration: underline;
 }
 /* You: a red arrow on a pale disc, above every other mark. */
+/* The followed quest's steps: a gold ring (not a place's mark). */
+.map-panel__quest {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 3px solid #C8102E;
+  border-radius: 50%;
+  background: rgba(255, 220, 120, 0.35);
+  box-shadow: 0 0 0 2px rgba(255, 240, 200, 0.8), 0 0 6px rgba(120, 0, 0, 0.6);
+  cursor: pointer;
+}
+.map-panel__quest.is-off { opacity: 0.65; width: 12px; height: 12px; }
+.map-panel__legend-quest { display: inline-block; width: 10px; height: 10px; border: 2px solid #C8102E; border-radius: 50%; background: rgba(255, 220, 120, 0.35); vertical-align: middle; }
+
 .map-panel__me {
   position: absolute;
   z-index: 2;

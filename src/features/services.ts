@@ -389,3 +389,25 @@ export interface FlagsService {
   set(flag: string, value: boolean): void;
 }
 export const FlagsKey = createServiceKey<FlagsService>("flags");
+
+/** The quest the player follows: its steps on the map and under the compass. */
+export interface QuestTrackService {
+  /** The quest followed, or null. */
+  tracked(): string | null;
+  /** Follow this quest (null: none). */
+  track(questId: string | null): void;
+  /** Where the followed quest's open steps are, as far as the player knows. */
+  markers(): ReadonlyArray<{ questId: string; label: string; x: number; z: number }>;
+}
+export const QuestTrackKey = createServiceKey<QuestTrackService>("quest-track");
+
+/** What quest tracking needs from the game: the line under the compass, the log redrawn, an NPC's quest target id. */
+export interface QuestTrackHostService {
+  /** Show the pointer line (null hides it). */
+  showPointer(text: string | null): void;
+  /** Redraw the quest log (if open), so it shows which quest is followed. */
+  refreshLog(): void;
+  /** An NPC key's quest target id ("Bandit Archer_2" → "Bandit"). */
+  targetOf(key: string): string;
+}
+export const QuestTrackHostKey = createServiceKey<QuestTrackHostService>("quest-track-host");

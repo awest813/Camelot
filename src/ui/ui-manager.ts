@@ -85,7 +85,7 @@ export class UIManager {
 
   // Quest Log
   /** The quest log (a Preact panel; see quest-log-panel.tsx). */
-  private readonly _questLog = new QuestLogView();
+  private readonly _questLog = (() => { const v = new QuestLogView(); v.onTrack = (questId) => this.events?.emit("ui:questTrack", { questId }); return v; })();
   public isQuestLogOpen = false;
 
   /** True while the HTML Character Sheet overlay is open (hides crosshair with other blocking panels). */
@@ -644,6 +644,13 @@ export class UIManager {
   }
 
   // ── Compass HUD ───────────────────────────────────────────────────────────
+
+  /** The followed quest's line under the compass (null hides it). */
+  public showQuestPointer(text: string | null): void {
+    const el = this.hud.questPointer;
+    el.hidden = !text;
+    if (text && el.textContent !== text) el.textContent = text;
+  }
 
   /**
    * Update the compass strip from the camera's Y-axis rotation.
