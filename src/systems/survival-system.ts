@@ -120,14 +120,16 @@ export class SurvivalSystem {
    * @param isColdEnvironment When true the cold meter drains; otherwise it
    *                          recovers toward 100 (e.g. near a fire or indoors).
    */
-  public update(dt: number, isColdEnvironment = false): void {
+  public update(dt: number, isColdEnvironment: boolean | "chill" | "bitter" = false): void {
     if (!Number.isFinite(dt) || dt <= 0) return;
+    // Rain alone chills to "cold", not to freezing (it was lethal anywhere).
+    const floor = isColdEnvironment === "chill" ? COLD_COLD_THRESHOLD + 1 : 0;
 
     this._hunger  = Math.max(0, this._hunger  - this.config.hungerDrainRate  * dt);
     this._fatigue = Math.max(0, this._fatigue - this.config.fatigueDrainRate * dt);
 
     if (isColdEnvironment) {
-      this._cold = Math.max(0, this._cold - this.config.coldDrainRate * dt);
+      if (this._cold > floor) this._cold = Math.max(floor, this._cold - this.config.coldDrainRate * dt);
     } else {
       this._cold = Math.min(100, this._cold + this.config.coldRecoveryRate * dt);
     }
@@ -151,6 +153,12 @@ export class SurvivalSystem {
    * Rest or sleep, restoring `quality` fatigue points.
    * Clamps the fatigue meter to 100; ignores zero or negative values.
    */
+  /** Warmed through (waking after a fall: the cold that felled you is over). */
+  public warm(): void {
+    this._cold = 100;
+    this._refreshLevels();
+  }
+
   public rest(quality: number): void {
     if (!Number.isFinite(quality) || quality <= 0) return;
     this._fatigue = Math.min(100, this._fatigue + quality);
@@ -306,15 +314,19 @@ export class SurvivalSystem {
 type WarmthLight = { getClassName(): string; isEnabled(): boolean; intensity: number; position?: { x: number; y: number; z: number } };
 
 /**
- * Whether it is cold where the player stands: the tundra, or out in rain or
- * a storm — unless under a roof (any interior) or by a fire or torch.
+ * How cold it is where the player stands: "bitter" in the tundra (it can
+ * freeze you), a "chill" out in rain or a storm elsewhere (it can make you
+ * cold, never freezing), else false — and false under a roof (any
+ * interior) or by a fire or torch.
  */
 export function isColdHere(o: {
   at: { x: number; y: number; z: number }; interior: boolean; weather: string;
   biome(x: number, z: number): string; lights: ReadonlyArray<WarmthLight>;
-}): boolean {
-  if (!(o.weather === "rain" || o.weather === "storm" || o.biome(o.at.x, o.at.z) === "tundra")) return false;
-  return !o.interior && !nearFire(o.lights, o.at);
+}): false | "chill" | "bitter" {
+  const tundra = o.biome(o.at.x, o.at.z) === "tundra";
+  if (!(o.weather === "rain" || o.weather === "storm" || tundra)) return false;
+  if (o.interior || nearFire(o.lights, o.at)) return false;
+  return tundra ? "bitter" : "chill";
 }
 
 /** How close (m) a fire or torch must be to warm the player. */

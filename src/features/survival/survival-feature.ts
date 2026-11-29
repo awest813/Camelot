@@ -28,8 +28,8 @@ export interface SurvivalBody {
 
 export interface SurvivalHostService {
   body(): SurvivalBody;
-  /** Whether it is cold where the player stands (tundra, rain, storm). */
-  isCold(): boolean;
+  /** How cold it is where the player stands: "bitter" (tundra: can freeze), a "chill" (rain: down to cold), or not (false). True is bitter. */
+  isCold(): boolean | "chill" | "bitter";
   /** Learning slows when the needs go unmet. */
   setXpMultiplier(multiplier: number): void;
   /** The names of the diseases the player carries (for the HUD). */
@@ -65,6 +65,9 @@ export class SurvivalFeature implements Feature {
     n.onFatigueLevelChanged = warn;
     n.onColdLevelChanged = warn;
 
+    // Up again after a fall: warmed through (else the cold that felled them
+    // fells them again, and again).
+    ctx.on("player:woke", () => n.warm());
     ctx.system({
       id: "survival.needs", phase: "sim", update: (dt) => {
         const host = s.get(SurvivalHostKey);

@@ -35,6 +35,8 @@ export interface GameEvents {
   "player:levelUp": { newLevel: number };
   /** The player's HP reached zero. */
   "player:died": Record<string, never>;
+  /** Up again after a fall (at the nearest known place). */
+  "player:woke": Record<string, never>;
   /** A quest was fully completed. */
   "quest:completed": { questId: string; xpReward: number };
   /** A step of a quest moved (e.g. a kill counted toward a bounty). */

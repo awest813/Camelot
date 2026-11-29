@@ -117,6 +117,7 @@ export class DeathFeature implements Feature {
       nearest ? `You awaken at ${nearest.name}.${lost > 0 ? ` (${lost} gold lost)` : ""}` : "You feel the will to continue...",
       4000,
     );
+    ctx.kernel.events.emit("player:woke", {});
     feedback.markDirty();
   }
 }

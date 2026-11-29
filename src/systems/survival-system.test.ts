@@ -570,3 +570,15 @@ describe("nearFire", () => {
     expect(nearFire([light(3, true, "DirectionalLight")], at)).toBe(false);
   });
 });
+
+describe("SurvivalSystem — rain chills, the tundra freezes", () => {
+  it("rain alone brings you to cold, never to freezing; the tundra can freeze you; waking warms you", () => {
+    const s = new SurvivalSystem();
+    for (let i = 0; i < 1000; i++) s.update(1, "chill");
+    expect(s.coldLevel).toBe("cold");
+    for (let i = 0; i < 1000; i++) s.update(1, "bitter");
+    expect(s.coldLevel).toBe("freezing");
+    s.warm();
+    expect(s.coldLevel).toBe("warm");
+  });
+});
