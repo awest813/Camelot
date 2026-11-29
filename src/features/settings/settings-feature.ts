@@ -197,7 +197,7 @@ export class SettingsFeature implements Feature {
     if (typeof document === "undefined") return;
     const btn = document.createElement("button");
     btn.className = "graphics-settings-btn";
-    btn.setAttribute("aria-label", "Open graphics settings");
+    btn.setAttribute("aria-label", "Open settings");
     btn.textContent = "⚙";
     btn.addEventListener("click", () => {
       const s = this._s;

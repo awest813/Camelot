@@ -124,7 +124,7 @@ export function wireGameplay(g: Game): void {
     resume: () => g.togglePause(),
     save: () => g.saveSystem.save(), load: () => g.saveSystem.load(),
     // Export the CURRENT state, not the last persisted one.
-    exportSave: () => { g.saveSystem.save(true); g.saveSystem.exportToFile(); },
+    exportSave: () => g.saveSystem.exportToFile(true), // as it stands, without overwriting the save slot
     importSave: () => openSaveImportPicker(g),
     settings: () => g.kernel.services.get(SettingsKey).open(),
     credits: () => g.kernel.services.get(SettingsKey).openCredits(),

@@ -554,13 +554,8 @@ export class SaveSystem {
       .map(({ codec }) => codec);
   }
 
-  /** Save the game; false (and told, unless silent) when it couldn't be. */
-  public save(silent = false): boolean {
-    // Not while down: the save would open with the hero dying again.
-    if (this._player.health <= 0) {
-      if (!silent) this._ui.showNotification("You can't save while you're down.", 2200);
-      return false;
-    }
+  /** The game as it stands, as a save would hold it. */
+  private _snapshot(): SaveData {
     this.events?.emit("save:beforeSave", {});
     const equipmentEntries: EquipmentEntry[] = [];
     for (const [slot, item] of this._equipment.getEquipped()) {
@@ -607,6 +602,17 @@ export class SaveSystem {
       if (value !== undefined) record[codec.key] = value;
     }
 
+    return data;
+  }
+
+  /** Save the game; false (and told, unless silent) when it couldn't be. */
+  public save(silent = false): boolean {
+    // Not while down: the save would open with the hero dying again.
+    if (this._player.health <= 0) {
+      if (!silent) this._ui.showNotification("You can't save while you're down.", 2200);
+      return false;
+    }
+    const data = this._snapshot();
     try {
       this._storage().setItem(SAVE_KEY, JSON.stringify(data));
     } catch (err) {
@@ -858,8 +864,9 @@ export class SaveSystem {
    *
    * The exported file can be re-imported with `importFromFile()`.
    */
-  public exportToFile(): void {
-    const raw = this._storage().getItem(SAVE_KEY);
+  /** Download the game as it stands (`current`), or the save in the slot, as a file; the slot is left as it is. */
+  public exportToFile(current = false): void {
+    const raw = current ? JSON.stringify(this._snapshot()) : this._storage().getItem(SAVE_KEY);
     if (!raw) {
       this._ui.showNotification("Nothing to export — save first.", 2500);
       return;
