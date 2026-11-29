@@ -61,6 +61,8 @@ export class BarterSystem {
    * barter session opens (e.g. allied: 0.8, hostile: 1.4).  Reset per session.
    */
   public sessionBuyPriceFactor: number = 1.0;
+  /** Keep each deal's own notice to itself (a stack traded at once is told once). */
+  public quiet = false;
 
   /** Player's current gold. */
   public playerGold: number = 100;
@@ -219,7 +221,7 @@ export class BarterSystem {
 
     this.events?.emit("barter:transaction", { type: "buy", itemName: item.name, gold: price });
     this._adjustRapport(merchantId, 1);
-    this._ui.showNotification(`Bought ${item.name} for ${price}g`, 1800);
+    if (!this.quiet) this._ui.showNotification(`Bought ${item.name} for ${price}g`, 1800);
     return true;
   }
 
@@ -260,7 +262,7 @@ export class BarterSystem {
 
     this.events?.emit("barter:transaction", { type: "sell", itemName: inventoryItem.name, gold: sellPrice });
     this._adjustRapport(merchantId, 1);
-    this._ui.showNotification(`Sold ${inventoryItem.name} for ${sellPrice}g`, 1800);
+    if (!this.quiet) this._ui.showNotification(`Sold ${inventoryItem.name} for ${sellPrice}g`, 1800);
     return true;
   }
 

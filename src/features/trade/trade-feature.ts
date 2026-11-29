@@ -103,12 +103,25 @@ export class TradeFeature implements Feature {
     const host = () => s.get(TradeHostKey);
     const dirty = () => s.get(FeedbackKey).markDirty();
 
-    const trade = (sell: boolean) => (itemId: string, instanceId?: string) => {
+    const trade = (sell: boolean) => (itemId: string, instanceId?: string, count = 1) => {
       const h = host();
       const mid = h.barter.activeMerchantId;
       if (!mid) return;
-      if (sell) h.barter.sellItem(mid, itemId, instanceId);
-      else h.barter.buyItem(mid, itemId, instanceId);
+      if (count <= 1) {
+        if (sell) h.barter.sellItem(mid, itemId, instanceId);
+        else h.barter.buyItem(mid, itemId, instanceId);
+      } else {
+        // A whole stack: one deal at a time (prices move with the stock), told once.
+        const gold = h.barter.playerGold;
+        let done = 0;
+        h.barter.quiet = true;
+        try {
+          for (; done < count; done++) {
+            if (!(sell ? h.barter.sellItem(mid, itemId, instanceId) : h.barter.buyItem(mid, itemId, instanceId))) break;
+          }
+        } finally { h.barter.quiet = false; }
+        if (done > 0) s.get(FeedbackKey).notify(`${sell ? "Sold" : "Bought"} ${done} for ${Math.abs(h.barter.playerGold - gold)}g`, 2200);
+      }
       this.barterPanel.current?.update(h.barter, h.items());
       dirty();
     };

@@ -2,6 +2,7 @@ import type { BarterSystem, MerchantDef } from "../systems/barter-system";
 import { manageDialogFocus, type DialogFocusSession } from "./dialog-focus";
 import type { Item } from "../systems/inventory-system";
 import { getItemIcon } from "./icon-utils";
+import { itemFacts } from "./item-facts";
 
 // ── BarterUI ───────────────────────────────────────────────────────────────────
 
@@ -41,10 +42,10 @@ export class BarterUI {
   /** Active focus trap/restore session while the panel is open (null when closed). */
   private _focusSession: DialogFocusSession | null = null;
 
-  /** Called when the player clicks "Buy" on a merchant item row. */
-  public onBuy: ((itemId: string, instanceId?: string) => void) | null = null;
-  /** Called when the player clicks "Sell" on a player item row. */
-  public onSell: ((itemId: string, instanceId?: string) => void) | null = null;
+  /** Called when the player clicks "Buy" on a merchant item row (`count`: Shift+click takes the stack). */
+  public onBuy: ((itemId: string, instanceId?: string, count?: number) => void) | null = null;
+  /** Called when the player clicks "Sell" on a player item row (`count`: Shift+click sells the stack). */
+  public onSell: ((itemId: string, instanceId?: string, count?: number) => void) | null = null;
   /** Optional short tag shown after an item's name (e.g. gear condition "73%"). */
   public itemTag: ((item: Item) => string | null) | null = null;
   /** Called when the panel's close button is pressed. */
@@ -329,7 +330,19 @@ export class BarterUI {
     const nameEl = document.createElement("span");
     nameEl.className = "barter-ui__item-name";
     nameEl.textContent = item.name;
-    li.appendChild(nameEl);
+    // The name, and under it what it does and weighs (to compare before paying).
+    const label = document.createElement("span");
+    label.className = "barter-ui__item-label";
+    label.appendChild(nameEl);
+    const facts = itemFacts(item, false);
+    if (facts) {
+      const factsEl = document.createElement("span");
+      factsEl.className = "barter-ui__item-facts";
+      factsEl.textContent = facts;
+      label.appendChild(factsEl);
+    }
+    if (item.description) li.title = item.description;
+    li.appendChild(label);
 
     const tag = this.itemTag?.(item);
     if (tag) {
@@ -366,12 +379,14 @@ export class BarterUI {
       btn.style.opacity = "";
       btn.style.cursor = "";
     }
-    btn.addEventListener("click", () => {
+    if (item.stackable && item.quantity > 1) btn.title = btn.title || `Shift+click: ${action} all ${item.quantity}`;
+    btn.addEventListener("click", (e) => {
       if (btn.getAttribute("aria-disabled") === "true") return;
+      const count = e.shiftKey && item.stackable ? item.quantity : 1;
       if (action === "buy") {
-        this.onBuy?.(item.id, item.instanceId);
+        this.onBuy?.(item.id, item.instanceId, count);
       } else {
-        this.onSell?.(item.id, item.instanceId);
+        this.onSell?.(item.id, item.instanceId, count);
       }
     });
     li.appendChild(btn);

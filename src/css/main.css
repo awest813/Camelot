@@ -4489,6 +4489,15 @@ body::before {
   align-items: center;
 }
 
+.barter-ui__item-label { display: flex; flex-direction: column; min-width: 0; }
+
+/* What an item does and weighs, under its name. */
+.barter-ui__item-facts {
+  font-weight: 400;
+  font-size: 0.72rem;
+  color: #b8a886;
+}
+
 /* Gear condition tag: sits right after the name; the auto margin keeps
    price + button pushed to the right edge. */
 .barter-ui__item-tag {

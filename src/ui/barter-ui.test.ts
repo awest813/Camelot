@@ -423,7 +423,7 @@ describe("BarterUI", () => {
         "[aria-label='Merchant inventory'] .barter-ui__action-btn--buy",
       );
       btn?.click();
-      expect(onBuy).toHaveBeenCalledWith("health_potion", undefined);
+      expect(onBuy).toHaveBeenCalledWith("health_potion", undefined, 1);
     });
 
     it("does not fire onBuy when button is disabled", () => {
@@ -449,7 +449,7 @@ describe("BarterUI", () => {
         "[aria-label='Player inventory'] .barter-ui__action-btn--sell",
       );
       btn?.click();
-      expect(onSell).toHaveBeenCalledWith("my_sword", undefined);
+      expect(onSell).toHaveBeenCalledWith("my_sword", undefined, 1);
     });
 
     it("passes the instance id and shows the item tag", () => {
@@ -461,7 +461,7 @@ describe("BarterUI", () => {
       const row = document.querySelector<HTMLElement>("[aria-label='Player inventory'] [data-instance-id='my_sword#2']");
       expect(row?.querySelector(".barter-ui__item-tag")?.textContent).toBe("73%");
       row?.querySelector<HTMLButtonElement>(".barter-ui__action-btn--sell")?.click();
-      expect(onSell).toHaveBeenCalledWith("my_sword", "my_sword#2");
+      expect(onSell).toHaveBeenCalledWith("my_sword", "my_sword#2", 1);
     });
   });
 
@@ -580,5 +580,28 @@ describe("BarterUI", () => {
       expect(ui.isVisible).toBe(false);
       expect(onClose).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe("BarterUI — stacks and facts", () => {
+  it("Shift+click trades the whole stack; rows say what an item does", async () => {
+    const { BarterUI } = await import("./barter-ui");
+    const ui = new BarterUI();
+    const onSell = vi.fn();
+    ui.onSell = onSell;
+    const system = {
+      activeMerchantId: "m", playerGold: 0,
+      getMerchant: () => ({ id: "m", name: "Trader", gold: 999, inventory: [] }),
+      getBuyPrice: () => 1, getSellPrice: () => 1,
+    } as never;
+    ui.update(system, [
+      { id: "arrows", name: "Arrows", description: "", stackable: true, quantity: 12, weight: 0.1, stats: { value: 1 } },
+      { id: "sword", name: "Iron Sword", description: "Basic.", stackable: false, quantity: 1, weight: 3, stats: { damage: 10, value: 80 } },
+    ] as never);
+    const rows = document.querySelectorAll(".barter-ui__item-row");
+    rows[0].querySelector<HTMLButtonElement>("button")!.dispatchEvent(new MouseEvent("click", { shiftKey: true, bubbles: true }));
+    expect(onSell).toHaveBeenLastCalledWith("arrows", undefined, 12);
+    expect(rows[1].querySelector(".barter-ui__item-facts")?.textContent).toBe("Damage 10 · Weight 3");
+    ui.destroy();
   });
 });
