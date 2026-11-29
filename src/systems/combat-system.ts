@@ -1450,6 +1450,8 @@ export class CombatSystem {
 
   /** Whether NPCs can't perceive the player at all (set by the game: the Under the Hill omen). */
   public playerUnseen: () => boolean = () => false;
+  /** The player is in an interior: outdoor NPCs standing where the room is built aren't in it. */
+  public playerIndoors: () => boolean = () => false;
 
   private _tickNPC(npc: NPC, playerPos: Vector3, deltaTime: number, distSq: number): void {
     // Disarm wears off over time (side power-attack effect).
@@ -2189,7 +2191,7 @@ export class CombatSystem {
     const cosHalf = Math.cos(sweepArcHalfAngle);
 
     for (const npc of this.npcs) {
-      if (npc.isDead || npc.mesh.isEnabled?.() === false) continue; // (indoors: behind a door, not in the swing)
+      if (npc.isDead || npc.mesh.isEnabled?.() === false || this.playerIndoors()) continue; // (behind a door, or outside the room: not in the swing)
       const toNpc = npc.mesh.position.subtract(playerPos);
       toNpc.y = 0;
       const dist = toNpc.length();

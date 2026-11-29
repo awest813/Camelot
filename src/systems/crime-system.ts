@@ -212,11 +212,17 @@ export class CrimeSystem {
    */
   /** The player is busy (talking, in a menu): a guard waits to challenge till they're done. */
   public busy: () => boolean = () => false;
+  /**
+   * The player is in an interior. Rooms are built near the origin, among the
+   * outdoor NPCs, and none of them is in there with the player: nobody
+   * outside sees, or challenges, through its walls.
+   */
+  public playerIndoors: () => boolean = () => false;
 
   public update(deltaTime: number): void {
     this._guardChallengeCooldown = Math.max(0, this._guardChallengeCooldown - deltaTime);
 
-    if (this._guardChallengeCooldown > 0 || this.getTotalBounty() <= 0 || this.busy()) return;
+    if (this._guardChallengeCooldown > 0 || this.getTotalBounty() <= 0 || this.busy() || this.playerIndoors()) return;
 
     // Determine highest-bounty faction
     let maxBounty  = 0;
@@ -229,7 +235,7 @@ export class CrimeSystem {
     // First pass: find a proper faction guard
     let challenger: typeof this._npcs[0] | null = null;
     for (const npc of this._npcs) {
-      if (npc.isDead) continue;
+      if (npc.isDead || npc.mesh.isEnabled?.() === false) continue; // (asleep indoors: not on the street)
       if (npc.aiState === AIState.ATTACK || npc.aiState === AIState.CHASE) continue;
       const dist = Vector3.Distance(this._player.camera.position, npc.mesh.position);
       if (dist > GUARD_ALERT_RADIUS) continue;
@@ -242,7 +248,7 @@ export class CrimeSystem {
     // Second pass: fall back to any nearby living NPC (guards with no factionId set)
     if (!challenger) {
       for (const npc of this._npcs) {
-        if (npc.isDead) continue;
+        if (npc.isDead || npc.mesh.isEnabled?.() === false) continue; // (asleep indoors: not on the street)
         if (npc.aiState === AIState.ATTACK || npc.aiState === AIState.CHASE) continue;
         const dist = Vector3.Distance(this._player.camera.position, npc.mesh.position);
         if (dist > GUARD_ALERT_RADIUS) continue;
@@ -280,9 +286,11 @@ export class CrimeSystem {
 
   private _findNearbyWitnesses(): NPC[] {
     const stealth = this.stealth;
-    if (stealth && stealth.unseenSeconds > 0) return [];
+    if ((stealth && stealth.unseenSeconds > 0) || this.playerIndoors()) return [];
     return this._npcs.filter((npc) => {
       if (npc.isDead) return false;
+      // A bandit or a wolf doesn't run to the guards.
+      if (npc.hostileOnSight) return false;
       // Sneaking: only those who have half-noticed you saw it.
       if (stealth?.isCrouching && stealth.getDetectionLevel(npc) < 30) return false;
       // Indoors / hidden (e.g. asleep at home) — can't see anything.

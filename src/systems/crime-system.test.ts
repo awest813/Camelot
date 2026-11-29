@@ -57,6 +57,24 @@ describe("CrimeSystem", () => {
     expect(crimeSystem.commitCrime("theft", "town_guard", 480)).toBe(25);
   });
 
+  it("indoors, nobody outside sees or challenges; a bandit is no witness", () => {
+    crimeSystem.playerIndoors = () => true;
+    expect(crimeSystem.commitCrime("theft", "town_guard", 480)).toBe(0);
+    crimeSystem.playerIndoors = () => false;
+    mockNpc.hostileOnSight = true;
+    expect(crimeSystem.commitCrime("theft", "town_guard", 480)).toBe(0);
+    mockNpc.hostileOnSight = false;
+  });
+
+  it("a guard asleep indoors (body put away) doesn't challenge through the door", () => {
+    const spy = vi.fn();
+    crimeSystem.onGuardChallenge = spy;
+    crimeSystem.commitCrime("theft", "town_guard", 480);
+    mockNpc.mesh.isEnabled = () => false;
+    crimeSystem.update(1);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   it("commitCrime returns 0 when no witnesses are present", () => {
     // NPC is far away (> 15 units)
     mockNpc.mesh.position = new Vector3(0, 0, 50);

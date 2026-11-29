@@ -297,11 +297,13 @@ export class CellManager {
     const floor = MeshBuilder.CreateBox("floor_" + cellId, { width: 12, height: 0.2, depth: 12 }, scene);
     floor.position.y = 0;
     floor.material   = floorMat;
+    floor.checkCollisions = true; // walked on, and walls and ceiling stop you (and block sight)
     meshes.push(floor);
 
     const ceiling = MeshBuilder.CreateBox("ceiling_" + cellId, { width: 12, height: 0.2, depth: 12 }, scene);
     ceiling.position.y = 3;
     ceiling.material   = floorMat;
+    ceiling.checkCollisions = true;
     meshes.push(ceiling);
 
     const wallDefs = [
@@ -314,6 +316,7 @@ export class CellManager {
       const wall = MeshBuilder.CreateBox("wall_" + cellId, { width: wd.w, height: 3, depth: wd.d }, scene);
       wall.position = new Vector3(wd.x, wd.y, wd.z);
       wall.material = wallMat;
+      wall.checkCollisions = true;
       meshes.push(wall);
     }
     return meshes;
