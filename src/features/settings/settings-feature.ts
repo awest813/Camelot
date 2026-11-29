@@ -41,6 +41,8 @@ export interface SettingsService {
   /** Open the settings dialog (from the pause menu, or the gear button in play). */
   open(): void;
   openCredits(): void;
+  /** Mute or unmute (the mute key too), remembered for next time. */
+  setMuted(muted: boolean): void;
 }
 
 export const SettingsHostKey = createServiceKey<SettingsHostService>("settings-host");
@@ -111,6 +113,12 @@ export class SettingsFeature implements Feature {
     const chosenTier = () => readSavedGraphicsTier() ?? host().tier();
     this._chosenTier = chosenTier;
     const remember = (change: SettingsPrefs) => { Object.assign(prefs, change); saveSettingsPrefs(prefs); };
+    const setMuted = (muted: boolean) => {
+      const audio = host().audio;
+      if (audio.isMuted !== muted) audio.toggleMute();
+      remember({ muted });
+      notify(muted ? "Audio muted" : "Audio unmuted", 1500);
+    };
     try {
       if (prefs.difficulty) { this._difficulty = prefs.difficulty; host().setDamageTaken(DIFFICULTY_DAMAGE[prefs.difficulty]); }
       if (prefs.sensitivity) { this._sensitivity = prefs.sensitivity; host().setLookSensibility(LOOK_SENSIBILITY[prefs.sensitivity]); }
@@ -130,15 +138,13 @@ export class SettingsFeature implements Feature {
         remember({ difficulty });
         notify(`Difficulty: ${cap(difficulty)}`, 2400);
       };
-      d.onAudioMuteToggle = (muted) => {
-        const audio = host().audio;
-        if (audio.isMuted !== muted) audio.toggleMute();
-        remember({ muted });
-        notify(muted ? "Audio muted" : "Audio unmuted", 1500);
-      };
+      d.onAudioMuteToggle = (muted) => setMuted(muted);
       d.onVolumeChange = (volume) => {
-        host().audio.setMasterVolume(volume);
-        remember({ volume });
+        // Choosing a volume is choosing to hear it (the panel shows it unmuted).
+        const audio = host().audio;
+        if (audio.isMuted) audio.toggleMute();
+        audio.setMasterVolume(volume);
+        remember({ volume, muted: false });
         notify(`Master volume: ${Math.round(volume * 100)}%`, 1500);
       };
       d.onCameraSensitivityChange = (sens) => {
@@ -162,6 +168,7 @@ export class SettingsFeature implements Feature {
       get difficulty() { return self._difficulty; },
       open: () => this._open(),
       openCredits: () => this.credits.show(),
+      setMuted,
     });
 
     this._addGearButton();

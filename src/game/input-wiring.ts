@@ -13,7 +13,7 @@ import { ArrestKey } from "../features/arrest/arrest-feature";
 import type { Item } from "../systems/inventory-system";
 import { isCombatInputBlocked, restoreGameplayInput, togglePanel } from "./play-focus";
 import { toggleHelpOverlay } from "./help-overlay";
-import { MapKey } from "../features/map/map-feature";
+import { MapKey } from "../features/map/map-feature"; import { SettingsKey } from "../features/settings/settings-feature";
 
 /** Panel toggles that may be pressed again from inside their open DOM dialog. */
 const DIALOG_TOGGLE_ACTIONS: ReadonlySet<InputAction> = new Set<InputAction>([
@@ -120,12 +120,9 @@ export function wireInputAdapter(g: Game): void {
     g.togglePause();
   });
   adapter.onAction("save", () => { if (!g.isPaused) g.saveSystem.save(); });
-  adapter.onAction("load", () => { if (!g.isPaused && !g.dialogueSystem.isInDialogue) { g._modals.closeAll(); g.saveSystem.load(); } }); // no panel left showing the old state
+  adapter.onAction("load", () => { if (!g.isPaused && !g.dialogueSystem.isInDialogue && !g.ui.isScreenFadeActive) { g._modals.closeAll(); g.saveSystem.load(); } }); // no panel left showing the old state
   adapter.onAction("toggleMap", () => g.kernel.services.get(MapKey).toggle());
-  adapter.onAction("toggleMute", () => {
-    g.audioSystem.toggleMute();
-    g.ui.showNotification(g.audioSystem.isMuted ? "Audio muted" : "Audio unmuted", 1500);
-  });
+  adapter.onAction("toggleMute", () => g.kernel.services.get(SettingsKey).setMuted(!g.audioSystem.isMuted)); // remembered, as the menu's
   adapter.onAction("toggleDebugOverlay", () => {
     const shown = g.ui.toggleDebugOverlay();
     g.ui.showNotification(shown ? "Debug overlay ON" : "Debug overlay OFF", 1200);

@@ -64,6 +64,8 @@ describe("SettingsFeature (headless, through the kernel)", () => {
     d.onDifficultySelect!("hard");
     d.onAudioMuteToggle!(true);
     d.onVolumeChange!(0.4);
+    expect(a.audio.isMuted, "choosing a volume unmutes (the panel shows it so)").toBe(false);
+    d.onAudioMuteToggle!(true);
     d.onCameraSensitivityChange!("high");
     a.k.uninstall("settings");
 

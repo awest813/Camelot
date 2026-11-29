@@ -273,6 +273,7 @@ export class GraphicsSettingsUI {
       card.appendChild(labelEl);
       card.appendChild(descEl);
       card.addEventListener("click", () => {
+        this._highlightTier(tier); // shown chosen now, not on the next opening
         this.showStatus(`Preset selected: ${TIER_LABELS[tier]}. Takes full effect the next time the game starts.`);
         this.onTierSelect?.(tier);
       });
@@ -458,6 +459,8 @@ export class GraphicsSettingsUI {
     statusBar.className = "graphics-settings__status-bar";
 
     const statusEl = document.createElement("span");
+    statusEl.setAttribute("role", "status"); // read out when it changes
+    statusEl.setAttribute("aria-live", "polite");
     statusEl.textContent = "Ready";
     this._statusEl = statusEl;
     statusBar.appendChild(statusEl);
