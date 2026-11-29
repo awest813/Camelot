@@ -1,3 +1,4 @@
+import type { GameEventBus } from "./event-bus";
 import type { TimeSystem } from "./time-system";
 import type { Player } from "../entities/player";
 
@@ -43,6 +44,9 @@ export interface WaitSaveState {
  * ```
  */
 export class WaitSystem {
+  /** Where it says the hours went by (the survival needs listen). */
+  public events: Pick<GameEventBus, "emit"> | null = null;
+
   private _totalHoursWaited: number = 0;
 
   // ── Public API ────────────────────────────────────────────────────────────
@@ -68,8 +72,12 @@ export class WaitSystem {
       return { ok: false, message: `Wait hours must be between ${WAIT_MIN_HOURS} and ${WAIT_MAX_HOURS}.` };
     }
 
+    const before = timeSystem.playSeconds;
     timeSystem.advanceHours(h);
     this._totalHoursWaited += h;
+    // The hours pass for the body too (hunger), as on the road; the rest it
+    // brings is the caller's to give.
+    this.events?.emit("clock:skipped", { hours: h, seconds: Math.max(0, timeSystem.playSeconds - before) });
 
     const rate = Math.min(1, RESTORE_RATE_PER_HOUR * h);
     player.health  = Math.min(player.maxHealth,  player.health  + player.maxHealth  * rate);

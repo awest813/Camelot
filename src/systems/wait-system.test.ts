@@ -138,3 +138,17 @@ describe("WaitSystem", () => {
     expect(ws.totalHoursWaited).toBe(0);
   });
 });
+
+describe("WaitSystem — the hours pass for the body too", () => {
+  it("says the clock skipped, with the play time it stood for", async () => {
+    const { WaitSystem } = await import("./wait-system");
+    const { TimeSystem } = await import("./time-system");
+    const w = new WaitSystem();
+    const seen: Array<{ hours: number; seconds: number }> = [];
+    w.events = { emit: (_e: string, p: { hours: number; seconds: number }) => { seen.push(p); } } as never;
+    const t = new TimeSystem(120, 8);
+    const player = { health: 1, maxHealth: 10, magicka: 1, maxMagicka: 10, stamina: 1, maxStamina: 10 } as never;
+    w.wait(6, t, player);
+    expect(seen).toEqual([{ hours: 6, seconds: 30 }]); // 6 h of a 120 s day
+  });
+});

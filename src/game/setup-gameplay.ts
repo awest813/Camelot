@@ -144,7 +144,7 @@ export function setupGameplaySystems(g: Game): void {
   g.eventBus.on("ui:inventoryItemDrop", ({ item }) => { if (dropFromPack(g.scene, g.player.camera, g.inventorySystem, item)) g.saveSystem.markDirty(); });
 
   // ── v7 system wiring (QoL: Wait + Compass) ────────────────────────────────
-  g.waitSystem = new WaitSystem();
+  g.waitSystem = new WaitSystem(); g.waitSystem.events = g.eventBus;
   g.saveSystem.setWaitSystem(g.waitSystem);
   g.eventBus.on("ui:waitConfirm", ({ hours }) => {
     if (inFight(actors.bodies([Engaged], [Dead]), g.player.camera.position)) { g.ui.showNotification("You cannot wait with enemies nearby.", 2400); return; } // as fast travel: no resting mid-fight
