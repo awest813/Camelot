@@ -859,5 +859,5 @@ export function readSavedGraphicsTier(): QualityTier | null {
  */
 export function persistGraphicsTier(tier: QualityTier): void {
   if (typeof localStorage === "undefined") return;
-  localStorage.setItem(GRAPHICS_TIER_STORAGE_KEY, tier);
+  try { localStorage.setItem(GRAPHICS_TIER_STORAGE_KEY, tier); } catch { /* storage full or blocked: the choice holds for this session */ }
 }

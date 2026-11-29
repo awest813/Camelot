@@ -554,7 +554,13 @@ export class SaveSystem {
       .map(({ codec }) => codec);
   }
 
-  public save(silent = false): void {
+  /** Save the game; false (and told, unless silent) when it couldn't be. */
+  public save(silent = false): boolean {
+    // Not while down: the save would open with the hero dying again.
+    if (this._player.health <= 0) {
+      if (!silent) this._ui.showNotification("You can't save while you're down.", 2200);
+      return false;
+    }
     this.events?.emit("save:beforeSave", {});
     const equipmentEntries: EquipmentEntry[] = [];
     for (const [slot, item] of this._equipment.getEquipped()) {
@@ -601,10 +607,20 @@ export class SaveSystem {
       if (value !== undefined) record[codec.key] = value;
     }
 
-    this._storage().setItem(SAVE_KEY, JSON.stringify(data));
+    try {
+      this._storage().setItem(SAVE_KEY, JSON.stringify(data));
+    } catch (err) {
+      // Storage full or blocked: say so, and wait a full interval before the
+      // autosave tries again (a throw here every frame stopped the game).
+      this._autosaveAccumulator = 0;
+      const full = err instanceof Error && /quota/i.test(`${err.name} ${err.message}`);
+      this._ui.showNotification(full ? "Couldn't save: the browser's storage is full." : "Couldn't save the game.", 3500);
+      return false;
+    }
     if (!silent) this._ui.showNotification("Game Saved!", 2500);
     this._autosaveDirty = false;
     this._autosaveAccumulator = 0;
+    return true;
   }
 
   /**

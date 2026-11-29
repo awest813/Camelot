@@ -176,7 +176,7 @@ export class WorkspaceDraftSystem {
     }
 
     if (typeof localStorage !== "undefined") {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(snap));
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(snap)); } catch { return snap; } // storage full: the draft isn't kept (the game's own save must not be crowded out by it)
     }
 
     this.onSaved?.();

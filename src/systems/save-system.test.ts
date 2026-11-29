@@ -102,6 +102,21 @@ describe('SaveSystem', () => {
         expect(saveSystem.peekSummary()?.level).toBe(4);
     });
 
+    it("storage full: the save says so and returns false, and the autosave waits instead of throwing every frame", () => {
+        saveSystem.setStorage({ getItem: () => null, removeItem: () => {}, setItem: () => { const e = new Error("exceeded the quota"); e.name = "QuotaExceededError"; throw e; } } as never);
+        expect(saveSystem.save()).toBe(false);
+        expect(mockUI.showNotification).toHaveBeenLastCalledWith(expect.stringContaining("storage is full"), expect.any(Number));
+        saveSystem.setAutosaveInterval(30);
+        saveSystem.markDirty();
+        expect(() => { for (let i = 0; i < 100; i++) saveSystem.tickAutosave(1); }).not.toThrow();
+    });
+
+    it("won't save while the hero is down", () => {
+        mockPlayer.health = 0;
+        expect(saveSystem.save()).toBe(false);
+        mockPlayer.health = 100;
+    });
+
     it('runs onBeforeSave before serialising, so its changes land in the save', () => {
         listen(saveSystem, "save:beforeSave", (_p) => (() => { mockInventory.items[0].instanceId = 'tidied'; })());
         saveSystem.save();
