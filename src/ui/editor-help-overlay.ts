@@ -12,6 +12,7 @@ const BASE_CONTROLS: readonly string[] = [
   "O: Mount / Dismount · Shift+O: Saddlebag (mounted) · Buy horses from a village ostler",
   "Shift+1–3: Melee stance · Shift+4–6: Magic stance · CapsLock: Auto-run",
   "1–0: Quick Slots (F8: list) · F4: Toggle POV · F5/F9: Save/Load · F3: Debug Overlay",
+  "In the pack: Shift+click to drop · At a trader: Shift+click to buy or sell a stack · Quest log: Follow marks a quest on the map and compass",
   "PrintScreen: Screenshot",
 ];
 
