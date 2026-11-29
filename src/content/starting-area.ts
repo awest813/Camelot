@@ -11,6 +11,7 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { Loot } from "../entities/loot";
 import { NPC } from "../entities/npc";
 import type { Item } from "../systems/inventory-system";
+import type { GameEventBus } from "../systems/event-bus";
 import type { QuestDefinition } from "../framework/quests/quest-types";
 import type { ContainerSystem } from "../systems/container-system";
 import type { CellManager } from "../world/cell-manager";
@@ -86,16 +87,39 @@ export interface StartingAreaDeps {
   cells: CellManager;
   /** Register a model as a shadow caster, when shadows are on. */
   castShadow(root: AbstractMesh): void;
+  /** Take an NPC out of the world (every system). */
+  removeNpc?(npc: NPC): void;
+  /** The game's events (the guard's death, loads), and its saved story flags. */
+  events?: Pick<GameEventBus, "on">;
+  flags?: { get(flag: string): boolean; set(flag: string, value: boolean): void };
 }
 
+/** Set (and saved) once the village's guard is killed: he isn't there in later sessions. */
+export const STARTER_GUARD_DEAD_FLAG = "starter_guard_dead";
+
 export function seedStartingArea(d: StartingAreaDeps): void {
-  const guard = new NPC(d.scene, new Vector3(...STARTER_GUARD.at), STARTER_GUARD.name);
-  guard.patrolPoints = STARTER_GUARD.patrol.map((p) => new Vector3(...p));
-  // The village's own guard: talks (the starter quest asks you to), and being
-  // seen by him isn't a fight (a body is hostile on sight unless told otherwise).
-  guard.hostileOnSight = false;
-  d.addNpc(guard);
-  d.guardSchedule(guard);
+  const spawnGuard = (): NPC => {
+    const guard = new NPC(d.scene, new Vector3(...STARTER_GUARD.at), STARTER_GUARD.name);
+    guard.patrolPoints = STARTER_GUARD.patrol.map((p) => new Vector3(...p));
+    // The village's own guard: talks (the starter quest asks you to), and being
+    // seen by him isn't a fight (a body is hostile on sight unless told otherwise).
+    guard.hostileOnSight = false;
+    d.addNpc(guard);
+    d.guardSchedule(guard);
+    return guard;
+  };
+  let guard: NPC | null = spawnGuard();
+  // He is placed every session, so his death is kept as a story flag; after a
+  // load the village is as the save had it (an earlier save brings him back).
+  const { events, flags, removeNpc } = d;
+  if (events && flags && removeNpc) {
+    events.on("npc:killed", ({ npc }) => { if (npc === guard) flags.set(STARTER_GUARD_DEAD_FLAG, true); });
+    events.on("save:loaded", () => {
+      const dead = flags.get(STARTER_GUARD_DEAD_FLAG);
+      if (dead && guard) { removeNpc(guard); guard = null; }
+      else if (!dead && (!guard || guard.isDead)) { if (guard) removeNpc(guard); guard = spawnGuard(); }
+    });
+  }
 
   d.placeSmithy(STARTER_FORGE.x, STARTER_FORGE.z);
 

@@ -19,7 +19,7 @@ import { ActiveEffectHUD } from "../ui/active-effect-hud";
 import { QuickSlotHUD } from "../ui/quickslot-hud";
 import { PerkSystem } from "../systems/perk-system";
 import { TitleKey } from "../features/title/title-feature";
-import { CharacterHostKey } from "../features/character/character-feature";
+import { CharacterHostKey } from "../features/character/character-feature"; import { despawnNpc } from "./npcs";
 
 export function setupProgressionAndStart(g: Game): void {
   // ── v24: Mark & Recall ────────────────────────────────────────────────
@@ -142,7 +142,7 @@ export function setupProgressionAndStart(g: Game): void {
     assets: g.fantasyAssets,
     containers: g.containerSystem,
     cells: g.cellManager,
-    castShadow: (root) => g.shadowGenerator?.addShadowCaster(root, true),
+    castShadow: (root) => g.shadowGenerator?.addShadowCaster(root, true), removeNpc: (npc) => despawnNpc(g, npc), events: g.eventBus, flags: { get: (f) => g.frameworkRuntime.getFlag(f), set: (f, v) => g.frameworkRuntime.setFlag(f, v) },
   });
 
   // The starting region's merchants (dialogue `barter:open` uses payload.merchantId).
