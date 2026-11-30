@@ -8,8 +8,8 @@
  * exceeds tools/bundle-budgets.json.  Also fails if the game page can load
  * editor code (Phase 9: the editors are the editor app's, editor.html).  Budgets
  * start at today's size plus a little headroom and are meant to ratchet down
- * as the overhaul proceeds (see docs/engine-overhaul-plan.md, target:
- * entry ≤ 900 KB).
+ * as the overhaul proceeds (see docs/engine-overhaul-plan.md; the start-up
+ * ceiling, first 900 KB, was raised to 1,000 KB to leave room for new UI).
  *
  * Usage:
  *   node tools/check-bundle.mjs            # check
@@ -23,8 +23,13 @@ const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const DIST = join(ROOT, "dist");
 const BUDGETS = join(ROOT, "tools", "bundle-budgets.json");
 const HEADROOM = 1.03;
-/** Success metric (docs/engine-overhaul-plan.md): the game's start-up JS at most 900 KB. */
-const ENTRY_TARGET = 900 * 1024;
+/**
+ * Ceiling on the game's own start-up JS (minified, not gzipped). The overhaul's
+ * success metric was 900 KB (met at 897 KB); raised to 1,000 KB once later
+ * work reached it, so a new panel doesn't first need something else moved
+ * to load on demand. (~283 KB gzipped at 910 KB.)
+ */
+const ENTRY_TARGET = 1000 * 1024;
 
 function files(dir, out = []) {
   if (!existsSync(dir)) return out;

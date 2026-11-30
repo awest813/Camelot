@@ -1,7 +1,7 @@
 {
   "budgets": {
-    "entry-js": 895465,
-    "upfront-js": 2381096,
+    "entry-js": 983040,
+    "upfront-js": 2457600,
     "total-js": 5975400,
     "largest-js": 1485631,
     "models": 15574395

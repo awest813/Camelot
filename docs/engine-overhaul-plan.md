@@ -1417,7 +1417,10 @@ with the rendering and UI tracks in parallel.
     is an injected query (`structures.isLootCollected`).
   - `testing/listen.ts` is how tests listen.
 - **Main JS (the game's start-up code): 1,038 → 897 KB** (target
-  ≤ 900 KB, met; `check-bundle` now holds 900 KB as a hard ceiling).
+  ≤ 900 KB, met; `check-bundle` then held 900 KB as a hard ceiling. Later
+  work reached 910 KB, about 283 KB gzipped, and the ceiling was raised
+  to 1,000 KB with a 960 KB budget, so new UI doesn't first need
+  something else moved to load on demand.)
   The build's chunk report gained per-module sizes, which showed where
   it went:
   - **Dropped dependencies:** `@mathigon/boost` with `@mathigon/euclid`
