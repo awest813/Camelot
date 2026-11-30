@@ -117,6 +117,8 @@ export class Player {
   public baseSpeed: number = 0.5;
   /** Haste from a timed effect (a Fortify Speed potion); 1 is none. */
   public hasteMultiplier = 1;
+  /** No natural magicka regeneration (the Cauldron omen: drink it back). Set by the game. */
+  public magickaStunted: () => boolean = () => false;
   /** Riding and similar: scales movement on top of the base (1 on foot). */
   public speedMultiplier: number = 1;
 
@@ -148,7 +150,7 @@ export class Player {
       if (this.health > 0 && this._healthRegenDelayRemaining <= 0) {
         this.health = Math.min(this.maxHealth, this.health + this.healthRegen * deltaTime);
       }
-      if (this._magickaRegenDelayRemaining <= 0) {
+      if (this._magickaRegenDelayRemaining <= 0 && !this.magickaStunted()) {
         this.magicka = Math.min(this.maxMagicka, this.magicka + this.magickaRegen * deltaTime);
       }
       if (this._staminaRegenDelayRemaining <= 0) {
@@ -223,9 +225,7 @@ export class Player {
           this.experience -= this.experienceToNextLevel;
           this.level++;
           this.experienceToNextLevel = this.level * 100;
-          this.maxHealth += 10;
-          this.maxMagicka += 10;
-          this.maxStamina += 10;
+          // (+10 health, magicka and stamina a level: the max-stat ledger adds it, saved or not.)
           this.skillPoints++;
           this.events?.emit("player:combatLevelUp", { newLevel: this.level });
       }

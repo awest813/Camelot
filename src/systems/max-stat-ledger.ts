@@ -17,6 +17,8 @@ export interface MaxStats {
 }
 
 export interface MaxStatBody {
+  /** The combat level (each past the first is +10 health, magicka and stamina). */
+  level?: number;
   maxHealth: number;
   maxMagicka: number;
   maxStamina: number;
@@ -85,6 +87,8 @@ export class MaxStatLedger {
   }
 }
 
+const levelAndHeritage = (perLevel: number, magicka: number): MaxStats => ({ maxHealth: perLevel, maxMagicka: perLevel + magicka, maxStamina: perLevel, carryWeight: 0 });
+
 /** The player's ledger: attributes + the omen's bonus + diseases' penalties + fortify / burden effects + a follower's carrying. */
 export function playerMaxStats(d: {
   attributes: MaxStatsOf<"maxHealth" | "maxMagicka" | "maxStamina" | "carryWeight">;
@@ -94,6 +98,8 @@ export function playerMaxStats(d: {
   effects: () => { totalMagnitude(type: "fortify_health" | "fortify_magicka" | "burden"): number } | undefined;
   /** What a follower carries for the player (their carry-weight bonus). */
   carried?: () => number;
+  /** The heritage chosen (the Fae-blooded's deep well of magicka). */
+  race?: () => { readonly chosenRace: { readonly maxMagickaBonus?: number } | null } | undefined;
   body: MaxStatBody;
 }): PlayerMaxStats {
   const a = d.attributes;
@@ -104,6 +110,8 @@ export function playerMaxStats(d: {
     d.omen()?.getStatBonuses() ?? NO_STATS,
     maxStatsFromAttributeDeltas(d.diseases()?.getAttributePenalties() ?? {}),
     { maxHealth: fx("fortify_health"), maxMagicka: fx("fortify_magicka"), maxStamina: 0, carryWeight: -fx("burden") + (d.carried?.() ?? 0) },
+    // Combat levels (+10 each past the first; added in play, lost on load before) and the heritage's magicka.
+    levelAndHeritage(Math.max(0, (d.body.level ?? 1) - 1) * 10, d.race?.()?.chosenRace?.maxMagickaBonus ?? 0),
   ), d.body, fromAttributes());
   return {
     sync: () => ledger.sync(),

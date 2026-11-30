@@ -56,3 +56,22 @@ describe("playerMaxStats — a follower carries for you", () => {
     expect(body.maxCarryWeight).toBe(300);
   });
 });
+
+describe("playerMaxStats — combat levels and heritage", () => {
+  it("each combat level past the first adds 10 of each, kept across a load; the Fae-blooded get +100 magicka", async () => {
+    const { playerMaxStats } = await import("./max-stat-ledger");
+    const body = { level: 1, maxHealth: 100, maxMagicka: 100, maxStamina: 100, maxCarryWeight: 300, health: 100, magicka: 100, stamina: 100 };
+    let race: { maxMagickaBonus?: number } | null = null;
+    const m = playerMaxStats({ attributes: { maxHealth: 100, maxMagicka: 100, maxStamina: 100, carryWeight: 300 }, omen: () => undefined, diseases: () => undefined, effects: () => undefined, race: () => ({ chosenRace: race }), body });
+    body.level = 5;
+    m.sync();
+    expect([body.maxHealth, body.maxMagicka, body.maxStamina]).toEqual([140, 140, 140]);
+    // A load resets the maxima to the attributes' own; the levels come back.
+    Object.assign(body, { maxHealth: 100, maxMagicka: 100, maxStamina: 100 });
+    m.afterLoad();
+    expect(body.maxHealth).toBe(140);
+    race = { maxMagickaBonus: 100 };
+    m.sync();
+    expect(body.maxMagicka).toBe(240);
+  });
+});

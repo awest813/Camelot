@@ -199,7 +199,7 @@ export function installGameFeatures(game: Game): void {
       });
       k.install(new SpoilsFeature());
       // The maxima: attributes + omen + diseases + fortify/burden effects; a load resets them to the attributes' first.
-      const maxStats = playerMaxStats({ attributes: game.attributeSystem, omen: () => game.birthsignSystem, diseases: () => game.diseaseSystem, effects: () => game.activeEffectsSystem, carried: () => game.kernel.services.tryGet(FollowersKey)?.followers.activeCarryWeightBonus ?? 0, body: game.player });
+      const maxStats = playerMaxStats({ attributes: game.attributeSystem, omen: () => game.birthsignSystem, diseases: () => game.diseaseSystem, effects: () => game.activeEffectsSystem, carried: () => game.kernel.services.tryGet(FollowersKey)?.followers.activeCarryWeightBonus ?? 0, race: () => game.raceSystem, body: game.player });
       game.saveSystem.setMaximaRestorer(() => maxStats.afterLoad());
       k.services.provide(CharacterHostKey, {
         get attributes() { return game.attributeSystem; },

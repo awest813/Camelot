@@ -712,6 +712,8 @@ export class CombatSystem {
   public beginStaffCharge(): boolean {
     if (this._isChargingStaff) return false;
     if (this._staffChargeCooldown > 0) return false;
+    // Silenced, no spell: a staff's blast is one.
+    if (this.silenced?.()) { this._ui.showNotification("You are silenced!", 1200); return false; }
     const minCost = Math.round(STAFF_CHARGE_MAGICKA_COST * STAFF_MIN_CHARGE);
     if (this.player.magicka < minCost) {
       this._ui.showNotification("Not enough magicka!", 1200);
@@ -759,7 +761,8 @@ export class CombatSystem {
         const rawDmg = Math.max(
           1,
           Math.round(
-            STAFF_CHARGE_DAMAGE_BASE
+            // Intelligence and magic gear count, as for every other spell.
+            (STAFF_CHARGE_DAMAGE_BASE + this._magicBonus() + (this.player.bonusMagicDamage ?? 0))
             * chargeFraction
             * this._destructionMultiplier()
           )
@@ -1451,6 +1454,8 @@ export class CombatSystem {
 
   /** Whether NPCs can't perceive the player at all (set by the game: the Under the Hill omen). */
   public playerUnseen: () => boolean = () => false;
+  /** Whether the player is silenced (no spells, a staff's blast included). Set by the game. */
+  public silenced: (() => boolean) | null = null;
   /** The player is in an interior: outdoor NPCs standing where the room is built aren't in it. */
   public playerIndoors: () => boolean = () => false;
 

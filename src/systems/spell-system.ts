@@ -355,7 +355,11 @@ export class SpellSystem {
   private _cooldownRemaining: number = 0;
 
   /** Base magic damage bonus contributed by the AttributeSystem. */
-  public magicDamageBonus: number = 0;
+  public get magicDamageBonus(): number { return this.magicDamageSource?.() ?? this._magicDamageBonus; }
+  public set magicDamageBonus(v: number) { this._magicDamageBonus = v; }
+  private _magicDamageBonus = 0;
+  /** Where the bonus comes from, read at each cast (Intelligence, as it is now: a copy went stale after a level-up or a load). */
+  public magicDamageSource: (() => number) | null = null;
 
 
   constructor(player: Player, npcs: NPC[], ui: UIManager, scene: Scene | null = null) {

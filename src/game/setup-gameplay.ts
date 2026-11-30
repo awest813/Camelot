@@ -47,7 +47,7 @@ export function setupGameplaySystems(g: Game): void {
   g.spellSystem.learnSpell("mending");
   g.spellSystem.equipSpell("kindle");
   // Sync magic damage bonus from attributes
-  g.spellSystem.magicDamageBonus = g.attributeSystem.magicDamageBonus; g.spellSystem.silenced = () => g.activeEffectsSystem?.isSilenced ?? false;
+  g.spellSystem.magicDamageSource = () => g.attributeSystem.magicDamageBonus; g.spellSystem.silenced = g.combatSystem.silenced = () => g.activeEffectsSystem?.isSilenced ?? false; g.player.magickaStunted = () => g.birthsignSystem?.stunted === true; // the Cauldron
 
   g.persuasionSystem = new PersuasionSystem();
 
