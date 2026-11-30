@@ -68,6 +68,8 @@ export class GraphicsSettingsUI {
   public onCameraSensitivityChange: ((sensitivity: CameraSensitivity) => void) | null = null;
   /** Set by the desktop shell. Absent in the browser, so the row stays hidden. */
   public onToggleFullscreen: (() => void) | null = null;
+  /** "Rebind keys…": open the controls list. */
+  public onOpenControls: (() => void) | null = null;
   public onClose: (() => void) | null = null;
 
   private _root: HTMLDivElement | null = null;
@@ -397,6 +399,14 @@ export class GraphicsSettingsUI {
     }
 
     panel.appendChild(sensRow);
+
+    const keysBtn = document.createElement("button");
+    keysBtn.type = "button";
+    keysBtn.className = "graphics-settings__chip-btn graphics-settings__keys-btn";
+    keysBtn.textContent = "Rebind keys…";
+    keysBtn.title = "Move a control to another key";
+    keysBtn.addEventListener("click", () => this.onOpenControls?.());
+    panel.appendChild(keysBtn);
 
     // ── Section 5: Interface (accessibility) ─────────────────────────────────
     const uiTitle = document.createElement("h3");

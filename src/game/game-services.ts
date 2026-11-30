@@ -51,7 +51,7 @@ import { ShoutsFeature, ShoutHostKey } from "../features/shouts/shouts-feature";
 import { SettingsHostKey, SettingsKey } from "../features/settings/settings-feature";
 import { presentCell } from "./cells";
 import { grantDynamicWorldEventReward, grantPickpocketItem, updateDynamicWorldEventsOnHourChange } from "./rewards";
-import { despawnNpc } from "./npcs"; import { inFight } from "../systems/fight-check";
+import { despawnNpc } from "./npcs"; import { inFight } from "../systems/fight-check"; import { applyKeys } from "../input/keybinds";
 import { isCombatInputBlocked, suspendGameplayInput, restoreGameplayInput } from "./play-focus";
 import { TitleFeature } from "../features/title/title-feature";
 import { WorldSeedFeature } from "../features/world-seed/world-seed-feature";
@@ -289,6 +289,7 @@ export function installGameFeatures(game: Game): void {
         applyTier: (tier) => { game.lodSystem?.setQuality(tier); }, // the rest of the tier when the game next starts
         setDamageTaken: (m) => { game.combatSystem.difficultyMultiplier = m; },
         get audio() { return game.audioSystem; },
+        applyKeys: (remap) => applyKeys(game._inputAdapter, game.player?.camera ?? null, remap),
         setLookSensibility: (v) => { if (game.player?.camera) game.player.camera.angularSensibility = v; if (game._gamepadInput) game._gamepadInput.lookScale = 800 / v; }, // the pad's look follows the setting too (800: standard)
         toggleFullscreen: getDesktopBridge() ? () => { void getDesktopBridge()?.toggleFullscreen(); } : null,
         paused: () => game.isPaused,

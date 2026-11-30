@@ -15,6 +15,8 @@ import { LazyPanel } from "../../ui/lazy-panel";
 import { CreditsUI } from "../../ui/credits-ui";
 import { persistGraphicsTier, readSavedGraphicsTier, type QualityTier } from "../../systems/graphics-system";
 import { FeedbackKey, GameplayKey, ModalKey, declareStateless } from "../services";
+import type { ControlsPanelView } from "../../ui/controls-panel";
+import { loadKeyRemap, saveKeyRemap, type KeyRemap } from "../../input/keybinds";
 
 /** NPC damage to the player, by difficulty. */
 export const DIFFICULTY_DAMAGE: Record<Difficulty, number> = { easy: 0.6, normal: 1.0, hard: 1.5 };
@@ -31,6 +33,8 @@ export interface SettingsHostService {
   /** Desktop builds can toggle fullscreen. */
   toggleFullscreen: (() => void) | null;
   paused(): boolean;
+  /** Put the controls on these keys (standard key → chosen key). */
+  applyKeys?(remap: KeyRemap): void;
 }
 
 export interface SettingsService {
@@ -92,6 +96,11 @@ export class SettingsFeature implements Feature {
   });
   private _wire: ((d: GraphicsSettingsUI) => void) | null = null;
   public readonly credits = new CreditsUI();
+  /** The controls list (rebinding keys), loaded the first time it opens. */
+  public readonly controls = new LazyPanel<ControlsPanelView>(async () => {
+    const { ControlsPanelView } = await import("../../ui/controls-panel");
+    return new ControlsPanelView();
+  });
   private _difficulty: Difficulty = "normal";
   private _chosenTier: () => QualityTier = () => "medium" as QualityTier;
   private _sensitivity: CameraSensitivity = "standard";
@@ -125,6 +134,7 @@ export class SettingsFeature implements Feature {
       const audio = host().audio;
       if (prefs.volume !== undefined) audio.setMasterVolume(prefs.volume);
       if (prefs.muted !== undefined && audio.isMuted !== prefs.muted) audio.toggleMute();
+      host().applyKeys?.(loadKeyRemap());
     } catch { /* a host still starting up: the dialog's choices apply as made */ }
     this._wire = (d) => {
       d.onTierSelect = (tier) => {
@@ -154,6 +164,9 @@ export class SettingsFeature implements Feature {
         notify(`Look Sensitivity: ${cap(sens)}`, 1500);
       };
       d.onClose = back;
+      d.onOpenControls = () => {
+        this.controls.openWith((view) => view.open(loadKeyRemap(), (remap) => { saveKeyRemap(remap); host().applyKeys?.(remap); }, () => {}));
+      };
       const full = host().toggleFullscreen;
       if (full) d.onToggleFullscreen = full;
     };
@@ -179,7 +192,9 @@ export class SettingsFeature implements Feature {
       if (d) {
         d.onTierSelect = d.onDifficultySelect = d.onAudioMuteToggle = null;
         d.onVolumeChange = d.onCameraSensitivityChange = d.onClose = null;
+        d.onOpenControls = null;
       }
+      this.controls.close();
       this._wire = null;
       this.credits.onClose = null;
       this._s = null;

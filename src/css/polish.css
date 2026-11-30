@@ -810,3 +810,15 @@
 [role="dialog"][tabindex="-1"]:focus {
   outline: none;
 }
+
+/* "Rebind keys…" under the look sensitivity choices. */
+.graphics-settings__keys-btn { margin-top: 8px; }
+
+/* The controls list (rebinding keys). */
+.controls-panel__list { list-style: none; margin: 0; padding: 0; max-height: min(60vh, 520px); overflow-y: auto; }
+.controls-panel__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 2px; border-bottom: 1px solid rgba(139, 105, 20, 0.25); }
+.controls-panel__label { font-size: 13px; }
+.controls-panel__key { min-width: 64px; font: 600 13px ui-monospace, Menlo, Consolas, monospace; }
+.controls-panel__key.is-waiting { color: #F0D890; border-color: #C9A25E; }
+.controls-panel__note { margin: 8px 0 0; font-size: 12px; opacity: 0.8; }
+.controls-panel__footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; }
