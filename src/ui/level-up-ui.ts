@@ -40,6 +40,9 @@ const ATTRIBUTE_ORDER: AttributeName[] = [
  * levelUpUI.open(newLevel, bonuses);
  * ```
  */
+/** The most an attribute can be. */
+const ATTRIBUTE_CAP = 100;
+
 export class LevelUpUI {
   public isVisible: boolean = false;
   /** Active focus trap/restore session while the panel is open (null when closed). */
@@ -57,6 +60,10 @@ export class LevelUpUI {
   private _animator: UIAnimator | null = null;
 
   private _bonuses: AttributeBonuses | null = null;
+  /** Attributes already at their height (not offered). */
+  private _maxed = new Set<AttributeName>();
+  /** How many to choose: three, or as many as can still rise. */
+  private get _toChoose(): number { return Math.min(3, ATTRIBUTE_ORDER.length - this._maxed.size); }
   private _selected: AttributeName[] = [];
   private _newLevel: number = 1;
 
@@ -66,10 +73,12 @@ export class LevelUpUI {
   }
 
   /** Open the dialog for the given new character level and available bonuses. */
-  public open(newLevel: number, bonuses: AttributeBonuses): void {
+  public open(newLevel: number, bonuses: AttributeBonuses, current?: Partial<Record<AttributeName, number>>): void {
     if (typeof document === "undefined") return;
     this._newLevel = newLevel;
     this._bonuses = bonuses;
+    // An attribute at its height can't rise: it isn't offered (the bonus was lost).
+    this._maxed = new Set(ATTRIBUTE_ORDER.filter((a) => (current?.[a] ?? 0) >= ATTRIBUTE_CAP));
     this._selected = [];
     this._ensureDom();
     this._refresh();
@@ -209,7 +218,7 @@ export class LevelUpUI {
       // Deselect
       this._selected.splice(idx, 1);
     } else {
-      if (this._selected.length >= 3) return; // Already 3 chosen
+      if (this._selected.length >= this._toChoose || this._maxed.has(attr)) return; // all chosen, or at its height
       this._selected.push(attr);
     }
     this._refresh();
@@ -225,20 +234,22 @@ export class LevelUpUI {
       this._subtitleEl.textContent = "Choose 3 attributes to increase. Each bonus reflects how many governing skills were leveled.";
     }
 
-    const atFull = this._selected.length >= 3;
+    const need = this._toChoose;
+    const atFull = this._selected.length >= need;
 
     for (const attr of ATTRIBUTE_ORDER) {
       const btn = this._rowEls.get(attr);
       if (!btn) continue;
 
       const isSelected = this._selected.includes(attr);
-      const isDisabled = atFull && !isSelected;
+      const maxed = this._maxed.has(attr);
+      const isDisabled = maxed || (atFull && !isSelected);
 
       btn.classList.toggle("is-selected", isSelected);
       btn.classList.toggle("is-disabled", isDisabled);
       btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
       btn.setAttribute("aria-disabled", isDisabled ? "true" : "false");
-      btn.title = isDisabled ? "You can only select 3 attributes" : "";
+      btn.title = maxed ? `Already at ${ATTRIBUTE_CAP}` : isDisabled ? `You can only select ${need} attributes` : "";
       btn.style.opacity = isDisabled ? "0.5" : "";
       btn.style.cursor = isDisabled ? "not-allowed" : "";
 
@@ -255,7 +266,7 @@ export class LevelUpUI {
         this._selectionEl.textContent = "Select 3 attributes to continue.";
       } else {
         const names = this._selected.map((a) => ATTRIBUTE_META[a].label).join(", ");
-        const remaining = 3 - this._selected.length;
+        const remaining = need - this._selected.length;
         this._selectionEl.textContent = remaining > 0
           ? `Selected: ${names}. Choose ${remaining} more.`
           : `Selected: ${names}.`;
@@ -263,9 +274,9 @@ export class LevelUpUI {
     }
 
     if (this._confirmBtn) {
-      const isConfirmDisabled = this._selected.length !== 3;
+      const isConfirmDisabled = this._selected.length !== need;
       this._confirmBtn.setAttribute("aria-disabled", isConfirmDisabled.toString());
-      this._confirmBtn.title = isConfirmDisabled ? "Select 3 attributes to continue" : "";
+      this._confirmBtn.title = isConfirmDisabled ? `Select ${need} attributes to continue` : "";
       this._confirmBtn.style.opacity = isConfirmDisabled ? "0.5" : "";
       this._confirmBtn.style.cursor = isConfirmDisabled ? "not-allowed" : "";
     }
@@ -273,8 +284,10 @@ export class LevelUpUI {
 
   private _handleConfirm(): void {
     if (this._confirmBtn?.getAttribute("aria-disabled") === "true") return;
-    if (this._selected.length !== 3) return;
-    const [primary, sec1, sec2] = this._selected as [AttributeName, AttributeName, AttributeName];
+    if (this._selected.length !== this._toChoose) return;
+    // (With fewer than three still able to rise, the rest are made up of those at their height: nothing is lost.)
+    const picks = [...this._selected, ...ATTRIBUTE_ORDER.filter((a) => !this._selected.includes(a))].slice(0, 3);
+    const [primary, sec1, sec2] = picks as [AttributeName, AttributeName, AttributeName];
     this.close();
     this.onConfirm?.(primary, sec1, sec2);
   }

@@ -88,7 +88,7 @@ export class ProgressionFeature implements Feature {
         const bonuses = pending;
         pending = null;
         modal().suspendGameplay();
-        this.levelUp.open(this.levels.characterLevel + 1, bonuses);
+        this.levelUp.open(this.levels.characterLevel + 1, bonuses, host().attributes.getAll());
       },
     });
     this.levelUp.onConfirm = (primary, second, third) => {

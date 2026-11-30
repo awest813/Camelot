@@ -234,3 +234,18 @@ describe("LevelUpUI", () => {
     });
   });
 });
+
+describe("LevelUpUI — an attribute at its height", () => {
+  it("isn't offered (its points would be lost)", () => {
+    document.body.innerHTML = "";
+    const ui = new LevelUpUI();
+    ui.open(5, makeBonuses(), { strength: 100, endurance: 40 });
+    const rows = Array.from(document.querySelectorAll<HTMLButtonElement>(".level-up__attr-btn"));
+    const strength = rows[0];
+    expect(strength.getAttribute("aria-disabled")).toBe("true");
+    expect(strength.title).toMatch(/100/);
+    strength.click();
+    expect(strength.getAttribute("aria-pressed")).toBe("false");
+    ui.close();
+  });
+});
