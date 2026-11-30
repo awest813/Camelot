@@ -107,6 +107,10 @@ export class DialogueSystem {
     this.camera.begin(this.player.camera, () => {
       if (npc.mesh.isDisposed?.()) return null;
       const p = npc.mesh.position;
+      // Measured again as the talk goes on: a speaker whose model was not yet
+      // drawn when it began (just come into reach) got the capsule's guess
+      // for the whole conversation.
+      this._faceY = faceHeightOf(npc);
       return this._face.set(p.x, p.y + this._faceY, p.z);
     });
 
