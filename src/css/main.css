@@ -5639,7 +5639,8 @@ button.craft-panel__row:focus-visible,
 .quest-log__objectives { list-style: none; margin: 0; padding-left: 14px; color: var(--panel-text); font-size: 13px; }
 .quest-log__objectives .is-done { color: var(--panel-dim); }
 .quest-log__reward { margin: 4px 0 0 14px; color: var(--panel-dim); font-size: 12px; }
-.quest-log__follow { float: right; margin-top: -2px; }
+.quest-log__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.quest-log__follow { flex: 0 0 auto; }
 .quest-log__follow.is-on { color: #F0D890; border-color: #C9A25E; }
 .quest-log__description { margin: 2px 0 4px 14px; color: var(--panel-dim); font-size: 12px; font-style: italic; }
 .quest-log__objectives .is-failed { opacity: 0.6; text-decoration: line-through; }

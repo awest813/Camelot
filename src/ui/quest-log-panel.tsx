@@ -13,16 +13,18 @@ function QuestEntry({ quest, onTrack }: { quest: Quest; onTrack?: (questId: stri
   const mark = quest.isCompleted ? "✓" : quest.isFailed ? "✕" : "◆";
   return (
     <li class={`quest-log__quest quest-log__quest--${state}`}>
-      <h3 class="quest-log__name"><span aria-hidden="true">{mark} </span>{quest.name}
-        {state !== "active" && <span class="visually-hidden"> ({state === "done" ? "completed" : "failed"})</span>}
-      </h3>
-      {state === "active" && onTrack && (
-        <button type="button" class={`craft-panel__btn craft-panel__btn--small quest-log__follow${quest.isTracked ? " is-on" : ""}`}
-          aria-pressed={!!quest.isTracked} onClick={() => onTrack(quest.isTracked ? null : quest.id)}
-          title={quest.isTracked ? "Stop following this quest" : "Mark this quest's steps on the map and compass"}>
-          {quest.isTracked ? "◆ Following" : "Follow"}
-        </button>
-      )}
+      <div class="quest-log__head">
+        <h3 class="quest-log__name"><span aria-hidden="true">{mark} </span>{quest.name}
+          {state !== "active" && <span class="visually-hidden"> ({state === "done" ? "completed" : "failed"})</span>}
+        </h3>
+        {state === "active" && onTrack && (
+          <button type="button" class={`craft-panel__btn craft-panel__btn--small quest-log__follow${quest.isTracked ? " is-on" : ""}`}
+            aria-pressed={!!quest.isTracked} onClick={() => onTrack(quest.isTracked ? null : quest.id)}
+            title={quest.isTracked ? "Stop following this quest" : "Mark this quest's steps on the map and compass"}>
+            {quest.isTracked ? "◆ Following" : "Follow"}
+          </button>
+        )}
+      </div>
       {quest.description && <p class="quest-log__description">{quest.description}</p>}
       <ul class="quest-log__objectives">
         {quest.objectives.map((o) => (

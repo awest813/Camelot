@@ -1217,6 +1217,8 @@
   width: 300px;
   gap: 6px;
 }
+/* Narrower windows: the slips start below the quest pointer (they covered its end). */
+@media (max-width: 1100px) { .hud .hud-notifications { top: 104px; } }
 .hud .hud-notification {
   padding: 7px 14px 8px;
   border: 0;

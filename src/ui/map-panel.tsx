@@ -176,6 +176,17 @@ function drawSheet(canvas: HTMLCanvasElement, src: MapSource, centre: { x: numbe
   }
 }
 
+/** The sheet's size for this window: beside the side panel when wide, above it when narrow (≤ 980 px). */
+function sheetSize(): { w: number; h: number } {
+  if (typeof window === "undefined") return { w: 720, h: 520 };
+  const wide = window.innerWidth > 980;
+  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));
+  return {
+    w: clamp(window.innerWidth - (wide ? 340 : 80), 320, 720),
+    h: clamp(window.innerHeight - (wide ? 200 : 380), 220, 520),
+  };
+}
+
 export function MapPanel(p: { source: MapSource; onClose(): void; size?: { w: number; h: number } }) {
   const src = p.source;
   const me = src.player();
@@ -184,7 +195,10 @@ export function MapPanel(p: { source: MapSource; onClose(): void; size?: { w: nu
   const canvas = useRef<HTMLCanvasElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; cx: number; cz: number } | null>(null);
-  const W = p.size?.w ?? 720, H = p.size?.h ?? 520;
+  // The sheet fits the window (720 × 520 at most): on a small one the side
+  // panel (zoom, places, legend) was pushed out of sight.
+  const fit = sheetSize();
+  const W = p.size?.w ?? fit.w, H = p.size?.h ?? fit.h;
   const chunksAcross = ZOOM_CHUNKS[zoom];
   const mpp = (chunksAcross * src.chunkSize) / W;
 
