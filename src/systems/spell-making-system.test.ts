@@ -4,6 +4,9 @@ import {
   MIN_SPELL_COST,
   MAX_SPELL_COST,
   MAX_COMPONENTS,
+  schoolOfEffect,
+  spellMagickaCost,
+  spellTooPowerful,
   type SpellComponent,
 } from "./spell-making-system";
 import type { SpellSystem } from "./spell-system";
@@ -268,5 +271,33 @@ describe("a forged spell in hand at save time", () => {
     b.spells.restoreFromSave(spellSave); // order 60
     b.forge.restoreFromSave(forgeSave);  // order 1000
     expect(b.spells.equippedSpell?.id).toBe(r.spell!.id);
+  });
+});
+
+
+describe("spellmaking prices, as the built-in spells are priced", () => {
+  it("harm and healing cost magicka per point near the built-ins (Icicle 25 for 32; Mending 20 for 25)", () => {
+    expect(spellMagickaCost([{ effectType: "damage", school: "destruction", magnitude: 25, duration: 0 }])).toBeGreaterThanOrEqual(30);
+    expect(spellMagickaCost([{ effectType: "heal", school: "restoration", magnitude: 20, duration: 0 }])).toBe(25);
+  });
+
+  it("a restoring part doesn't make the rest free (Heal 200 + Restore Magicka 130)", () => {
+    const cost = spellMagickaCost([
+      { effectType: "heal", school: "restoration", magnitude: 200, duration: 0 },
+      { effectType: "restore_magicka", school: "restoration", magnitude: 130, duration: 0 },
+    ]);
+    expect(cost - 130).toBeGreaterThanOrEqual(250); // the heal still costs its own way
+  });
+
+  it("past the limits (a typed 1000), the altar refuses", () => {
+    expect(spellTooPowerful([{ effectType: "damage", school: "destruction", magnitude: 1000, duration: 0 }])).toBe(true);
+    expect(spellTooPowerful([{ effectType: "damage", school: "destruction", magnitude: 50, duration: 0 }])).toBe(false);
+  });
+
+  it("the school follows the effect", () => {
+    expect(schoolOfEffect("damage")).toBe("destruction");
+    expect(schoolOfEffect("heal")).toBe("restoration");
+    expect(schoolOfEffect("silence")).toBe("illusion");
+    expect(schoolOfEffect("burden")).toBe("alteration");
   });
 });

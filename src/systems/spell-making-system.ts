@@ -41,6 +41,31 @@ export const MIN_SPELL_COST = 50;
 export const MAX_SPELL_COST = 2000;
 /** Maximum number of effect components per custom spell. */
 export const MAX_COMPONENTS = 2;
+/** The most a component's magnitude, and its duration (seconds), may be. */
+export const MAX_MAGNITUDE = 200;
+export const MAX_DURATION = 120;
+
+/**
+ * Magicka a forged spell costs to cast, priced as the built-in spells are
+ * (Icicle: 25 harm for 32; Mending: 20 health for 25; Hush: 15 s for 35):
+ * each part pays its own way, and a restoring part pays at least what it
+ * gives back (else it was an endless well, or made the rest free).
+ */
+export function spellMagickaCost(components: readonly SpellComponent[]): number {
+  let cost = 0;
+  for (const c of components) {
+    const lasting = 1 + (INSTANT.has(c.effectType) ? 0 : c.duration) * 0.1;
+    switch (c.effectType) {
+      case "damage": cost += c.magnitude * 1.3 * lasting; break;
+      case "heal": cost += c.magnitude * 1.25; break;
+      case "restore_stamina": cost += c.magnitude * 0.5; break;
+      case "restore_magicka": cost += c.magnitude + 5; break;
+      case "silence": cost += 10 + c.duration * 1.6; break; // calm by the second (its magnitude does nothing)
+      case "burden": cost += c.magnitude * 0.4; break;
+    }
+  }
+  return Math.max(5, Math.round(cost));
+}
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -110,9 +135,26 @@ const INSTANT: ReadonlySet<SpellComponentEffect> = new Set<SpellComponentEffect>
 /** Effects on the caster; the rest go to a target. */
 const ON_SELF: ReadonlySet<SpellComponentEffect> = new Set<SpellComponentEffect>(["heal", "restore_magicka", "restore_stamina"]);
 
-/** Compute the raw gold cost for one component (an instant effect's duration is free: it does nothing). */
+/** Compute the raw gold cost for one component (an instant effect's duration is free: it does nothing; Silence is priced by the second). */
 function componentCost(c: SpellComponent): number {
+  if (c.effectType === "silence") return Math.max(1, c.duration) * 10 * COST_FACTOR;
   return c.magnitude * Math.max(1, INSTANT.has(c.effectType) ? 0 : c.duration) * COST_FACTOR;
+}
+
+/** The school an effect belongs to (the altar's choice follows it: harm is Evocation, healing Mending, calm Glamour, weight Warding). */
+export function schoolOfEffect(effect: SpellComponentEffect): SpellSchool {
+  switch (effect) {
+    case "damage": return "destruction";
+    case "silence": return "illusion";
+    case "burden": return "alteration";
+    default: return "restoration";
+  }
+}
+
+/** Past the altar's dearest spell (it refuses these rather than sell them at the cap). */
+export function spellTooPowerful(components: readonly SpellComponent[]): boolean {
+  return components.reduce((sum, c) => sum + componentCost(c), 0) > MAX_SPELL_COST
+    || components.some((c) => c.magnitude > MAX_MAGNITUDE || c.duration > MAX_DURATION);
 }
 
 /**
@@ -211,6 +253,10 @@ export class SpellMakingSystem {
     }
 
     if (incompatibility(components)) return { ok: false, reason: "incompatible" };
+    // The altar's limits (the form's own are only hints: a typed 1000 got through).
+    if (components.some((c) => !(c.magnitude >= 1 && c.magnitude <= MAX_MAGNITUDE) || !(c.duration >= 0 && c.duration <= MAX_DURATION))) {
+      return { ok: false, reason: "too_powerful" };
+    }
     // Past the altar's dearest spell the price stops rising: refused, not given away.
     if (components.reduce((sum, c) => sum + componentCost(c), 0) > MAX_SPELL_COST) {
       return { ok: false, reason: "too_powerful" };
@@ -233,14 +279,11 @@ export class SpellMakingSystem {
       id,
       name: cleanName,
       description: this._buildDescription(components),
-      school:       primary.school,
+      school:       schoolOfEffect(primary.effectType), // (a heal "forged as Evocation" scaled with Mending and trained nothing)
       delivery:     primary.effectType === "heal" || primary.effectType === "restore_magicka" || primary.effectType === "restore_stamina"
                     ? "self"
                     : "target",
-      // Magicka roughly in proportion to gold, and never less than a
-      // restoring spell gives back (else it was an endless well).
-      magickaCost:  Math.max(Math.round(goldCost / 5),
-                    5 + components.reduce((s, c) => s + (c.effectType === "restore_magicka" ? c.magnitude : 0), 0)),
+      magickaCost:  spellMagickaCost(components),
       cooldown:     Math.max(0.5, Math.min(4, components.reduce((s, c) => s + c.duration * 0.1 + 0.3, 0))),
       damage:       undefined,
       heal:         undefined,

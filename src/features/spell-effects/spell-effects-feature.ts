@@ -31,7 +31,6 @@ export class SpellEffectsFeature implements Feature {
 
   public install(ctx: FeatureContext): void {
     declareStateless(ctx, "the effects it starts are the active-effects, stealth and swimming systems' own");
-    let n = 0;
     const d0 = this._d;
     d0.alchemy.effects = {
       timed: (effectType, magnitude, duration, name) => d0.effects.addEffect({ id: `potion_${effectType}_${Math.sign(magnitude)}`, name, effectType, magnitude, duration }),
@@ -43,7 +42,8 @@ export class SpellEffectsFeature implements Feature {
       if (!effect || duration <= 0) return;
       const d = this._d;
       const timed = (effectType: ActiveEffect["effectType"]) =>
-        d.effects.addEffect({ id: `spell_${spellId}_${++n}`, name: spellName, effectType, magnitude, duration });
+        // One per spell: a recast refreshes it (stacking casts made Bark-skin total immunity).
+        d.effects.addEffect({ id: `spell_${spellId}`, name: spellName, effectType, magnitude, duration });
       switch (effect) {
         case "ward": timed("resist_damage"); break;
         case "spirit_weapon": timed("fortify_strength"); break;

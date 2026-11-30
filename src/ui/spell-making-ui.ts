@@ -2,9 +2,14 @@ import { SPELL_SCHOOL_NAMES, type DamageType, type SpellSchool } from "../system
 import { manageDialogFocus, type DialogFocusSession } from "./dialog-focus";
 import type { SpellComponent, SpellComponentEffect } from "../systems/spell-making-system";
 import {
+  MAX_DURATION,
+  MAX_MAGNITUDE,
   SPELL_COMPONENT_DAMAGE_TYPES,
   SPELL_COMPONENT_EFFECTS,
   SPELL_COMPONENT_SCHOOLS,
+  schoolOfEffect,
+  spellMagickaCost,
+  spellTooPowerful,
 } from "../systems/spell-making-system";
 import type { UIAnimator } from "./ui-animator";
 
@@ -40,6 +45,8 @@ export class SpellMakingUI {
   public onClose: (() => void) | null = null;
 
   private readonly _computeCost: (components: SpellComponent[]) => number;
+  /** The player's most magicka (to warn of a spell they couldn't cast). */
+  public maxMagicka: (() => number) | null = null;
   private _root: HTMLDivElement | null = null;
   private _nameInput: HTMLInputElement | null = null;
   private _statusEl: HTMLParagraphElement | null = null;
@@ -265,7 +272,13 @@ export class SpellMakingUI {
       fields,
     );
 
+    // The school follows the effect (shown, not chosen: it decides what the spell trains and grows with).
+    school.disabled = true;
+    school.title = "Set by the effect: harm is Evocation, healing Mending, calm Glamour, weight Warding";
+    const followSchool = () => { school.value = schoolOfEffect(effect.value as SpellComponentEffect); };
+    followSchool();
     const onAnyChange = () => {
+      followSchool();
       this._toggleDamageTypeVisibility();
       this._refreshCostPreview();
     };
@@ -374,8 +387,8 @@ export class SpellMakingUI {
       const component: SpellComponent = {
         effectType,
         school: row.school.value as SpellSchool,
-        magnitude: Math.max(1, Math.round(Number(row.magnitude.value) || 1)),
-        duration: Math.max(0, Math.round(Number(row.duration.value) || 0)),
+        magnitude: Math.min(MAX_MAGNITUDE, Math.max(1, Math.round(Number(row.magnitude.value) || 1))),
+        duration: Math.min(MAX_DURATION, Math.max(0, Math.round(Number(row.duration.value) || 0))),
       };
       if (effectType === "damage") {
         component.damageType = row.damageType.value as DamageType;
@@ -389,7 +402,12 @@ export class SpellMakingUI {
     if (!this._costEl || !this._forgeButton) return;
     const components = this._collectComponents();
     const cost = this._computeCost(components);
-    this._costEl.textContent = `Estimated cost: ${cost} gold`;
+    // The gold, the magicka each cast takes (and whether you have that much).
+    const mp = spellMagickaCost(components);
+    const max = this.maxMagicka?.();
+    this._costEl.textContent = components.length === 0 ? "Estimated cost: —"
+      : spellTooPowerful(components) ? "Too powerful for the altar: lower the magnitude or duration."
+      : `Estimated cost: ${cost} gold · ${mp} magicka a cast${max !== undefined && mp > max ? ` (more than your ${Math.round(max)}: you couldn't cast it)` : ""}`;
 
     const isDisabled = components.length === 0;
     this._forgeButton.disabled = isDisabled;

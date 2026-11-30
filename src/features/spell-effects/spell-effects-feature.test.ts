@@ -64,4 +64,11 @@ describe("SpellEffectsFeature", () => {
     t.k.uninstall("spell-effects");
     expect(t.d.player.hasteMultiplier).toBe(1);
   });
+
+  it("recasting a self-buff refreshes it: four Bark-skins are one ward, not immunity", () => {
+    const t = setup();
+    for (let i = 0; i < 4; i++) t.cast("barkskin", "ward", 30, 60);
+    expect(new Set(t.added.map((e) => e.id)).size).toBe(1);
+    expect(t.d.effects.totalMagnitude("resist_damage")).toBe(30);
+  });
 });

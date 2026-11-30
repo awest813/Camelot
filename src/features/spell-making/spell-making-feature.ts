@@ -45,11 +45,14 @@ export class SpellMakingFeature implements Feature {
   public readonly panel = new LazyPanel<SpellMakingUI>(async () => {
     const { SpellMakingUI } = await import("../../ui/spell-making-ui");
     const panel = new SpellMakingUI((components) => this.altar.computeCost(components));
+    panel.maxMagicka = () => this.maxMagicka?.() ?? Number.POSITIVE_INFINITY;
     if (this._animator) panel.setAnimator(this._animator);
     this._wire?.(panel);
     return panel;
   });
   private _animator: UIAnimator | null = null;
+  /** The player's most magicka (the altar warns of a spell they couldn't cast). Set by the game. */
+  public maxMagicka: (() => number) | null = null;
   private _wire: ((panel: SpellMakingUI) => void) | null = null;
 
   constructor(spells: SpellSystem) {
@@ -69,7 +72,9 @@ export class SpellMakingFeature implements Feature {
 
     this.altar.onSpellForged = (spell, goldCost) => {
       s.get(FeedbackKey).notify(`Spell forged: "${spell.name}" (${goldCost}g)`, 3000);
-      s.get(SkillsKey).gainXP("destruction", 20);
+      // Forging teaches the spell's own school (it was always Evocation).
+      const skill = spell.school === "destruction" || spell.school === "conjuration" ? "destruction" : spell.school === "illusion" ? "sneak" : "restoration";
+      s.get(SkillsKey).gainXP(skill, 20);
       s.get(FeedbackKey).markDirty();
     };
     this._wire = (panel) => {
