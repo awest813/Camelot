@@ -366,6 +366,12 @@ export class RaceSystem {
   // ── Selection ─────────────────────────────────────────────────────────────
 
   /** The currently chosen race definition, or `null` if none chosen. */
+  /** The chosen heritage's resistance to an element (0..1; below 0 a weakness; 0 for none). */
+  public resistanceTo(type: string): number {
+    const r = this.chosenRace?.resistance as Record<string, number | undefined> | undefined;
+    return r?.[type] ?? 0;
+  }
+
   public get chosenRace(): RaceDefinition | null {
     return this._chosenId ? (RaceSystem._catalogue.get(this._chosenId) ?? null) : null;
   }

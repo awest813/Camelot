@@ -394,6 +394,14 @@ export class SpellSystem {
   // ── Spell registry ────────────────────────────────────────────────────────
 
   /** Register a custom spell definition (from mods / data files). */
+  /** Take a spell out of the game (a forged spell another save doesn't have): unknown, unequipped. */
+  public unregisterSpell(spellId: string): void {
+    this._definitions.delete(spellId);
+    this._knownSpellIds.delete(spellId);
+    // In hand: back in hand if it comes straight back (the same save's own forged spell).
+    if (this._equippedSpellId === spellId) { this._equippedSpellId = null; this._equipOnLearn = spellId; }
+  }
+
   public registerSpell(def: SpellDefinition): void {
     this._definitions.set(def.id, def);
   }

@@ -1454,6 +1454,11 @@ export class CombatSystem {
 
   /** Whether NPCs can't perceive the player at all (set by the game: the Under the Hill omen). */
   public playerUnseen: () => boolean = () => false;
+  /**
+   * The player's resistance to an element (0..1; below 0 a weakness): their
+   * heritage's, less the omen's weakness. Set by the game.
+   */
+  public playerResistance: ((type: DamageType) => number) | null = null;
   /** Whether the player is silenced (no spells, a staff's blast included). Set by the game. */
   public silenced: (() => boolean) | null = null;
   /** The player is in an interior: outdoor NPCs standing where the room is built aren't in it. */
@@ -2058,7 +2063,10 @@ export class CombatSystem {
     const npcArchetype = npc.npcAttackArchetype;
     let dmg: number;
     if (npcArchetype === "magic") {
-      dmg = Math.max(1, npc.attackDamage);
+      // The player's heritage (and omen) resists, or is weak to, the element.
+      const res = Math.max(-1, Math.min(1, this.playerResistance?.(npc.npcMagicDamageType) ?? 0));
+      if (res >= 1) return 0;
+      dmg = Math.max(1, Math.round(npc.attackDamage * (1 - res)));
     } else {
       const playerAR = Math.max(0, this.player.bonusArmor - (this.player.gearArmorPenalty ?? 0));
       const rawDmg = npcArchetype === "ranged"
@@ -2270,6 +2278,11 @@ export class CombatSystem {
     tickInterval: number;
     duration: number;
   }): void {
+    // A burn, a chill or a poison is lighter (or worse) by the player's heritage.
+    const element = ({ burn: "fire", freeze: "frost", shock: "shock", poison: "poison" } as Partial<Record<StatusEffect["type"], DamageType>>)[eff.type];
+    const res = element ? Math.max(-1, Math.min(1, this.playerResistance?.(element) ?? 0)) : 0;
+    if (res >= 1) return; // immune (the Fen-folk to poison)
+    if (res !== 0) eff = { ...eff, damagePerTick: eff.damagePerTick * (1 - res) };
     const existing = this._playerStatusEffects.find(e => e.type === eff.type);
     if (existing) {
       existing.remainingDuration = Math.max(existing.remainingDuration, eff.duration);

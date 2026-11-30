@@ -301,3 +301,23 @@ describe("spellmaking prices, as the built-in spells are priced", () => {
     expect(schoolOfEffect("burden")).toBe("alteration");
   });
 });
+
+describe("SpellMakingSystem — forged spells belong to their save", () => {
+  it("loading a save without this session's forged spell drops it; the save's own, equipped, stays in hand", async () => {
+    const { SpellSystem } = await import("./spell-system");
+    const spells = new SpellSystem({ camera: { position: { x: 0, y: 0, z: 0 } }, magicka: 100, maxMagicka: 100 } as never, [], { showNotification: () => {} } as never);
+    const sms = new SpellMakingSystem(spells);
+    const barter = { playerGold: 5000 } as never;
+    const r = sms.forgeSpell("My Inferno", [{ effectType: "damage", school: "destruction", magnitude: 30, duration: 0 }], barter);
+    const id = r.spell!.id;
+    spells.equipSpell(id);
+    const own = sms.getSaveState();
+    // Another save, without it.
+    sms.restoreFromSave({ customSpells: [] });
+    expect(spells.getDefinitions().some((d) => d.id === id)).toBe(false);
+    // Back to this one (the spell system restored first, as the save system does).
+    spells.restoreFromSave({ knownSpellIds: [id], equippedSpellId: id } as never);
+    sms.restoreFromSave(JSON.parse(JSON.stringify(own)));
+    expect(spells.equippedSpell?.id).toBe(id);
+  });
+});

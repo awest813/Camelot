@@ -346,6 +346,9 @@ export class SpellMakingSystem {
   }
 
   public restoreFromSave(state: SpellMakingSaveState): void {
+    // This session's forged spells go first: a loaded save without them
+    // mustn't keep them (a tome could teach another save's "My Inferno").
+    for (const id of this._customSpells.keys()) this._spellSystem.unregisterSpell(id);
     this._customSpells.clear();
     if (!state || !Array.isArray(state.customSpells)) return;
     for (const s of state.customSpells) {

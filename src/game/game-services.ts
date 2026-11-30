@@ -260,7 +260,6 @@ export function installGameFeatures(game: Game): void {
           suspendGameplayInput(game);
         },
         sheet: () => {
-          const sb = game.birthsignSystem.getStatBonuses();
           return {
             name: game.player.name,
             xpLevel: game.player.level,
@@ -270,10 +269,8 @@ export function installGameFeatures(game: Game): void {
             specialization: game.classSystem.chosenClass?.specialization,
             attributes: game.attributeSystem.getAll(),
             skills: game.skillProgressionSystem.getAllSkills(),
-            maxHealth: game.attributeSystem.maxHealth + sb.maxHealth,
-            maxMagicka: game.attributeSystem.maxMagicka + sb.maxMagicka,
-            maxStamina: game.attributeSystem.maxStamina + sb.maxStamina,
-            carryWeight: game.attributeSystem.carryWeight + sb.carryWeight,
+            // The real maxima (the HUD's): gear, levels, perks, effects and all, not the attributes' formula.
+            maxHealth: game.player.maxHealth, maxMagicka: game.player.maxMagicka, maxStamina: game.player.maxStamina, carryWeight: game.player.maxCarryWeight,
             fame: game.fameSystem.fame,
             infamy: game.fameSystem.infamy,
             fameLabel: game.fameSystem.fameLabel,

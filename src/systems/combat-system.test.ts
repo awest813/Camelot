@@ -1839,6 +1839,26 @@ describe('CombatSystem', () => {
         expect(fireNpcArrow).toHaveBeenCalledOnce();
     });
 
+    it('the player\'s heritage resists an element: half a frost bolt, no poison at all', () => {
+        const fireNpcArrow = vi.fn(() => true);
+        combatSystem.setProjectileSystem({ fireNpcArrow } as any);
+        combatSystem.playerResistance = (t) => (t === 'frost' ? 0.5 : t === 'poison' ? 1 : 0);
+        mockNpcs[0].aiState = 'ATTACK';
+        mockNpcs[0].attackRange = 14;
+        mockNpcs[0].attackWindup = 0.2;
+        mockNpcs[0].attackTimer = 0;
+        mockNpcs[0].attackDamage = 10;
+        mockNpcs[0].mesh.position = new Vector3(0, 0, 11);
+        mockNpcs[0].npcAttackArchetype = 'magic';
+        mockNpcs[0].npcMagicDamageType = 'frost';
+        combatSystem.updateNPCAI(0.016);
+        combatSystem.updateNPCAI(0.25);
+        const calls = fireNpcArrow.mock.calls as unknown as Array<[unknown, unknown, number]>;
+        expect(calls[0][2]).toBe(5);
+        combatSystem.applyPlayerStatusEffect({ type: 'poison' as any, damagePerTick: 3, tickInterval: 1, duration: 5 });
+        expect(combatSystem.playerStatusEffects).toHaveLength(0);
+    });
+
     it('magic NPC beyond melee reach fires a bolt that bypasses armor', () => {
         const fireNpcArrow = vi.fn(() => true);
         combatSystem.setProjectileSystem({ fireNpcArrow } as any);
